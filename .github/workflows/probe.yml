@@ -1,0 +1,23 @@
+name: probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  ubuntu:
+    name: Probe ubuntu
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say hello
+        run: echo "ubuntu runner works"
+
+  macos:
+    name: Probe macos
+    runs-on: macos-14
+    timeout-minutes: 5
+    steps:
+      - name: Say hello
+        run: echo "macos runner works"
