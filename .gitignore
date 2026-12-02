@@ -10,9 +10,9 @@ tools/jdk*.zip
 tools/ghidra_*/
 tools/jdk-*/
 
-# original game data (copyrighted; fetched separately)
-SANGO2.mdf
-game/
-assets/
+# original game data (copyrighted; fetched separately, repo root only)
+/SANGO2.mdf
+/game/
+/assets/
 analysis/ghidra_all/
 analysis/*.png
