@@ -30,7 +30,15 @@ jobs:
           echo "xcodegen: $URL"
           curl -sL "$URL" -o xcodegen.zip
           unzip -q xcodegen.zip
-          sudo mv bin/xcodegen /usr/local/bin/xcodegen
+          # The archive layout changed over time: older releases unpacked to
+          # bin/xcodegen, newer ones to xcodegen/bin/xcodegen.  The release
+          # ships its own installer, so use it instead of guessing a path.
+          if [ -x xcodegen/install.sh ]; then
+            sudo bash xcodegen/install.sh /usr/local
+          else
+            sudo mkdir -p /usr/local/bin
+            sudo cp "$(find . -type f -name xcodegen -path '*/bin/*' | head -n 1)" /usr/local/bin/xcodegen
+          fi
           sudo chmod +x /usr/local/bin/xcodegen
           xcodegen --version
 
