@@ -22,7 +22,8 @@ TOOLS = [
     "hexpeek.py", "crop.py", "ini_parse.py", "dump_ini.py", "scan_ini.py",
     "ini_order.py", "ini_nth.py", "export_game_data.py", "check_gamedata.py",
     "make_icons.py", "shp_color_probe.py", "shp_color_compare.py",
-    "preview_map.py", "sync_repo.py",
+    "preview_map.py", "sync_repo.py", "shp_transparency.py",
+    "shp_zero_pixels.py", "swift_check.py",
 ]
 
 
@@ -34,6 +35,30 @@ def copy_tree(src: str, dst: str) -> None:
         os.makedirs(target, exist_ok=True)
         for name in files:
             shutil.copy2(os.path.join(root, name), os.path.join(target, name))
+
+
+def report_drift(stage_dir: str, work_dir: str, suffix: str = ".swift") -> None:
+    """Warn when the staged copy and the working copy disagree.
+
+    The working tree (`port/`) is the single source of truth; the staged repo
+    is only a mirror.  This check makes a stale/older edit in either place
+    visible instead of silently shipping it.
+    """
+    staged = set()
+    for root, _dirs, files in os.walk(stage_dir):
+        staged.update(f for f in files if f.endswith(suffix))
+    working = set()
+    for root, _dirs, files in os.walk(work_dir):
+        working.update(f for f in files if f.endswith(suffix))
+    for name in sorted(staged - working):
+        print(f"  !! only in stage : {name}")
+    for name in sorted(working - staged):
+        print(f"  !! only in work  : {name}")
+    for name in sorted(staged & working):
+        a = os.path.join(stage_dir, name)
+        b = os.path.join(work_dir, name)
+        if not os.path.isfile(b) or open(a, "rb").read() != open(b, "rb").read():
+            print(f"  !! differs       : {name}")
 
 
 def main() -> None:
@@ -61,6 +86,8 @@ def main() -> None:
         shutil.copy2(src, os.path.join(STAGE, "analysis", "FINDINGS.md"))
 
     print("staged:", STAGE)
+    report_drift(os.path.join(STAGE, "port", "Sources"),
+                 os.path.join(ROOT, "port", "Sources"))
     result = subprocess.run(["git", "-C", STAGE, "status", "--short"],
                             capture_output=True, text=True)
     lines = result.stdout.strip().splitlines()

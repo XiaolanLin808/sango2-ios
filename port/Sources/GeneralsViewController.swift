@@ -28,8 +28,11 @@ final class GeneralCell: UITableViewCell {
     func configure(with general: General) {
         backgroundColor = UIColor.white.withAlphaComponent(0.04)
         textLabel?.text = general.name
-        let place = general.city.isEmpty ? "未仕" : general.city
-        detailTextLabel?.text = "武 \(general.str)　智 \(general.int)　\(place)"
+        let live = GameEngine.shared.general(seq: general.seq)
+        let place = live?.city ?? general.city
+        let empty = place.isEmpty ? "未仕" : place
+        let detail = "武 \(general.str)　智 \(general.int)　\(empty)"
+        detailTextLabel?.text = detail
         portrait.image = Resource.image(general.portraitPath)
     }
 }

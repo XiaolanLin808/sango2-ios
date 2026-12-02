@@ -46,10 +46,25 @@ before installing on a device.
   stored uncompressed.
 * `*.SHP` — magic `TLHS`; each file is a sprite sheet: a header with the
   width at `+0x14` and the row count at `+0x18`, an array of row offsets at
-  `+0x24`, and rows made of runs `[x, count, RGB555 colours]` terminated by
+  `+0x24`, and rows made of runs `[x, count, RGB565 colours]` terminated by
   `0xFFFF`. The strategic map (`ChinaMap.SHP`) is 1280×960.
 * `*.SO` — `Smart Script` rule scripts (`System.SO`, `Magic.SO`).
-* Pixels are 15-bit RGB555; `0x7FFF` is the transparent value.
+* Pixels are 16-bit RGB565; `0x7FFF` is the transparent value.
+
+## Playing it
+
+The app is playable with taps only:
+
+1. Pick your faction on the start screen (city and general counts come from
+   `Times1.ini`).
+2. On the map, tap one of your generals (the little portraits on the map) —
+   the cities it can reach light up.
+3. Tap a lit city to walk there; the token follows the original road
+   polyline. Walking into a foreign city starts a battle and may capture it.
+4. "結束回合" lets the other factions move; "戰報" shows the battle log and
+   "換勢力" starts a new game.
+
+Progress is stored in `UserDefaults` and restored on the next launch.
 
 ## Converter
 

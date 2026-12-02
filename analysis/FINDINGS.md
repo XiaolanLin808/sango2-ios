@@ -203,6 +203,24 @@ PNG; `Shape\Map\ChinaMap.SHP` decodes to a clean 1280×960 map.
   city markers coloured by faction), per-city detail sheets (population /
   defense / money / stationed generals / roads), the 401-general roster with
   the original portraits, the faction list and a materials gallery.
+* **Playable strategic layer** (`GameEngine.swift`, `RoadGraph.swift`,
+  `GameState.swift`, `SetupViewController.swift`, `MapViewController.swift`):
+  * pick a faction on the start screen (all 14 factions of `Times1.ini` that
+    own cities are offered, with their city/general counts),
+  * every one of your generals appears on the map as a tappable portrait;
+    tapping it selects it and lights up the cities it can reach,
+  * tapping a lit city walks the general along the real road network
+    (`[PATHnnn]` polylines, one road segment per movement point, two points
+    per turn) — the token animates along the road polyline,
+  * walking into a city owned by somebody else starts a battle: attacker
+    `STR×2 + 10` against `city defense + Σ defender STR`, both sides rolled
+    ±8; winning captures the city and scatters the garrison, losing costs
+    the attacker a third of its health,
+  * "結束回合" runs the AI (every other faction sends up to two generals at
+    the closest foreign city, preferring yours) and starts the next turn,
+  * the eleven battle-field towns (易京, 界橋, 赤壁 … — numeric `KING` in the
+    INI) are neutral objectives, 28 of the 61 cities start unowned,
+  * the whole state is saved as JSON in `UserDefaults` and restored on launch.
 * `.github/workflows/build-ipa.yml` — XcodeGen + `xcodebuild CODE_SIGNING_ALLOWED=NO`
   on `macos-latest`, packages `Payload/Sango2.app` into
   `Sango2iOS-unsigned.ipa` and uploads it as a build artifact.

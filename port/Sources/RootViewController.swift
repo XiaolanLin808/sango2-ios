@@ -1,20 +1,67 @@
 import UIKit
 
-/// Tab container: the strategic map, the sprite gallery and the port notes.
+/// Root container: the strategic map, the general roster and the notes.
+///
+/// On a cold start the player first gets the faction picker; as soon as a
+/// game is running the map takes over.
 final class RootViewController: UITabBarController {
+
+    private let mapController = MapViewController()
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
 
-        let map = UINavigationController(rootViewController: MapViewController())
+        let map = UINavigationController(rootViewController: mapController)
         map.tabBarItem = UITabBarItem(title: "地圖", image: UIImage(systemName: "map"), tag: 0)
 
-        let gallery = UINavigationController(rootViewController: GalleryViewController())
+        let gallery = UINavigationController(rootViewController: GeneralsViewController())
+        gallery.tabBarItem = UITabBarItem(title: "武將", image: UIImage(systemName: "person.2"), tag: 1)
+
+        let info = UINavigationController(rootViewController: InfoViewController())
+        info.tabBarItem = UITabBarItem(title: "資訊", image: UIImage(systemName: "info.circle"), tag: 2)
+
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(gameRestarted),
+                                               name: .gameRestartRequested,
+                                               object: nil)
+
+        if GameEngine.shared.hasGame {
+            viewControllers = [map, gallery, info]
+        } else {
+            showSetup()
+        }
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func gameRestarted() {
+        showSetup()
+    }
+
+    private func showSetup() {
+        let setup = SetupViewController()
+        setup.onStart = { [weak self] in
+            self?.showMap()
+        }
+        let navigation = UINavigationController(rootViewController: setup)
+        viewControllers = [navigation]
+        selectedIndex = 0
+    }
+
+    private func showMap() {
+        let map = UINavigationController(rootViewController: mapController)
+        map.tabBarItem = UITabBarItem(title: "地圖", image: UIImage(systemName: "map"), tag: 0)
+
+        let gallery = UINavigationController(rootViewController: GeneralsViewController())
         gallery.tabBarItem = UITabBarItem(title: "武將", image: UIImage(systemName: "person.2"), tag: 1)
 
         let info = UINavigationController(rootViewController: InfoViewController())
         info.tabBarItem = UITabBarItem(title: "資訊", image: UIImage(systemName: "info.circle"), tag: 2)
 
         viewControllers = [map, gallery, info]
+        selectedIndex = 0
     }
 }

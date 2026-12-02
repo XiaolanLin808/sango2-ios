@@ -72,6 +72,24 @@ final class CityDetailViewController: UIViewController {
             stack.addArrangedSubview(owner)
         }
 
+        // Current owner (live state) ---------------------------------------
+        if let live = GameEngine.shared.cityState(city.name) {
+            let owner = UILabel()
+            if live.isBattlefield {
+                owner.text = "戰場要地"
+                owner.textColor = .systemOrange
+            } else if live.king.isEmpty {
+                owner.text = "無主之地"
+                owner.textColor = .lightGray
+            } else {
+                owner.text = "現時君主：\(live.king)"
+                owner.textColor = GameEngine.shared.color(for: live.king) ?? .white
+            }
+            owner.font = .systemFont(ofSize: 14, weight: .medium)
+            owner.textAlignment = .center
+            stack.addArrangedSubview(owner)
+        }
+
         // Statistics --------------------------------------------------------
         let stats = UIStackView()
         stats.axis = .horizontal
@@ -119,6 +137,107 @@ final class CityDetailViewController: UIViewController {
             row.textColor = .white
             row.text = "→ \(other)　距離 \(link.length)"
             stack.addArrangedSubview(row)
+        }
+
+        // Orders ------------------------------------------------------------
+        buildOrders()
+    }
+
+    /// Tap-to-move controls: the selected general can be sent here, and every
+    /// general of the player can be ordered to march to this city.
+    private func buildOrders() {
+        let engine = GameEngine.shared
+        guard engine.hasGame else { return }
+
+        stack.addArrangedSubview(sectionTitle("指令"))
+
+        if let selected = engine.selectedGeneral {
+            let button = UIButton(type: .system)
+            button.setTitle("派 \(selected.name) 前往 \(city.name)", for: .normal)
+            button.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+            button.setTitleColor(.white, for: .normal)
+            button.backgroundColor = UIColor(red: 0.16, green: 0.45, blue: 0.25, alpha: 1)
+            button.layer.cornerRadius = 8
+            button.addAction(UIAction { [weak self] _ in
+                self?.send(selected, to: self?.city.name ?? "")
+            }, for: .touchUpInside)
+            stack.addArrangedSubview(button)
+        }
+
+        let mine = engine.playerGenerals()
+        if mine.isEmpty {
+            stack.addArrangedSubview(hint("你目前沒有可調度的將領。"))
+            return
+        }
+        for general in mine {
+            let row = UIView()
+            row.backgroundColor = UIColor.white.withAlphaComponent(0.05)
+            row.layer.cornerRadius = 8
+
+            let name = UILabel()
+            name.text = general.name
+            name.font = .systemFont(ofSize: 15, weight: .semibold)
+            name.textColor = .white
+
+            let info = UILabel()
+            info.text = "位於 \(general.city)　移動力 \(general.moves)"
+            info.font = .systemFont(ofSize: 12)
+            info.textColor = .lightGray
+
+            let textStack = UIStackView(arrangedSubviews: [name, info])
+            textStack.axis = .vertical
+            textStack.spacing = 2
+            textStack.translatesAutoresizingMaskIntoConstraints = false
+
+            let button = UIButton(type: .system)
+            button.setTitle("派往此城", for: .normal)
+            button.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+            button.setTitleColor(.white, for: .normal)
+            button.backgroundColor = UIColor(white: 0.28, alpha: 1)
+            button.layer.cornerRadius = 6
+            button.addAction(UIAction { [weak self] _ in
+                self?.send(general, to: self?.city.name ?? "")
+            }, for: .touchUpInside)
+            button.translatesAutoresizingMaskIntoConstraints = false
+
+            row.addSubview(textStack)
+            row.addSubview(button)
+            NSLayoutConstraint.activate([
+                textStack.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 10),
+                textStack.topAnchor.constraint(equalTo: row.topAnchor, constant: 8),
+                textStack.bottomAnchor.constraint(equalTo: row.bottomAnchor, constant: -8),
+                textStack.trailingAnchor.constraint(equalTo: button.leadingAnchor, constant: -8),
+
+                button.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -8),
+                button.centerYAnchor.constraint(equalTo: row.centerYAnchor),
+                button.widthAnchor.constraint(equalToConstant: 88),
+                button.heightAnchor.constraint(equalToConstant: 30),
+            ])
+            stack.addArrangedSubview(row)
+        }
+    }
+
+    private func send(_ general: GeneralState, to destination: String) {
+        let outcome = GameEngine.shared.move(generalSeq: general.seq, to: destination)
+        switch outcome {
+        case .moved:
+            dismiss(animated: true)
+        case .captured(let city, _):
+            let alert = UIAlertController(title: "攻下 \(city)", message: "守軍潰散。",
+                                          preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "好", style: .default) { [weak self] _ in
+                self?.dismiss(animated: true)
+            })
+            present(alert, animated: true)
+        case .repelled(let city, _):
+            let alert = UIAlertController(title: "攻擊失敗", message: "\(city) 守軍太強。",
+                                          preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "好", style: .default))
+            present(alert, animated: true)
+        case .rejected(let reason):
+            let alert = UIAlertController(title: "無法移動", message: reason, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "好", style: .default))
+            present(alert, animated: true)
         }
     }
 
