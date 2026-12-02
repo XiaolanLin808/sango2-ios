@@ -77,10 +77,22 @@ class Shp:
                 "height": self.row_count}
 
 
-def rgb555(v: int):
-    r = (v >> 10) & 0x1F
-    g = (v >> 5) & 0x1F
-    b = v & 0x1F
+def rgb565(v: int):
+    """Decode one 16-bit pixel.
+
+    The TLHS pixel words are **RGB565**, not RGB555: the loader's fix-up pass
+    (FUN_0046afe0) applies
+
+        v' = ((v >> 1) & 0x7FE0) | (v & 0x1F)
+
+    which converts RGB565 into DirectDraw's 16-bit 555 layout
+    (R = bits 10..14, G = 5..9, B = 0..4) — the component extraction in
+    FUN_0046d330 likewise reads red from `v >> 8 & 0xF8`, i.e. source bits
+    11..15.  Rendering with RGB555 instead produces a garish, wrong palette.
+    """
+    r = (v >> 11) & 0x1F
+    g = (v >> 6) & 0x1F
+    b = (v >> 1) & 0x1F
     return (r * 255 // 31, g * 255 // 31, b * 255 // 31)
 
 
@@ -96,7 +108,7 @@ def to_image(shp: Shp, transparent: int = TRANSPARENT) -> Image.Image:
                     continue
                 xx = x + i
                 if 0 <= xx < img.width:
-                    px[xx, y] = rgb555(v) + (255,)
+                    px[xx, y] = rgb565(v) + (255,)
     return img
 
 

@@ -89,7 +89,105 @@ ASCII banner `Smart Script`, i.e. the rules/skills live in data, not only in
 code — essential for the port (re-implementing the Smart Script VM or
 translating the tables).
 
-## 5. Port plan (iOS)
+## 5. `SANGO2.PAK` second index — the game's INI data files
+
+`tools/pak_gaps.py` showed that the 64-byte index only describes the
+`Shape\`/`Sound\`/`Script\` members; a **3,049,721-byte blob** at file offset
+`0x40` was left uncovered. `tools/pak_inner.py` decodes the second 64-byte
+record array that sits immediately *before* the outer index (`0x06f472b1`):
+
+```
++0x00 u32 size      +0x04 u32 offset (relative to 0x40)
++0x08 u8[16]        +0x18 char[32] path
+```
+
+15 members, extracted to `analysis/pak_data/`:
+
+| File | Size | Purpose |
+|---|---|---|
+| `Times1.ini` … `Times5.ini` | ~208 KB each | the five scenarios |
+| `Things.ini` | 600,317 | 620 battle-object definitions (`[OBJECT]`) |
+| `Magic.ini` | 23,630 | 109 spells (`[MAGIC]`) |
+| `Combine.ini` | 27,534 | spell combinations (`[MAGIC]`) |
+| `Message.ini` | 22,897 | message strings |
+| `Sango.ini` | 27,335 | fonts, terrain, items, system config |
+| `Sango.idx`, `Sango.20`, `Sango.15`, `Mingasc.20`, `OLDASC.15` | — | bitmap fonts + character index |
+
+Text is **Big5** (`tools/ini_parse.py` detects the codepage; the INI dialect is
+classic Windows INI with repeated section names, `;` comments and `//` comment
+markers).
+
+### Scenario data model (`Times1.ini`)
+
+The INI is a flat list of sections; the section *kind* comes from its name:
+
+| Section | Count | Keys |
+|---|---|---|
+| `[KINGnn]` | 15 | `NAME`, `FLAGNUM`, `SELECT`, `Type` — the factions |
+| `[CITYnn]` (+ `[PATH001]`) | 61 | `NAME`, `KING`, `MAJOR`, `WISE`, `POPULATION`, `DEFENSE`, `MONEY`, `POS`, `FLAGPOS`, `RATE`, `FLAGS` |
+| `[PATHnnn]` | 115 | `Start`, `End`, `Length`, `Point` — the road network, `Point` being a polyline `x,y x,y …` |
+| `[GENERAL]` | 401 | `SEQUENCE`, `NAME`, `FACE`, `STR`, `INT`, `BaseHP`, `BaseMP`, `Loyal`, `Spirit`, `POS` (5 time slots), `CITY`, `Status`, `Weapon`, `Horse`, `BattleArray`, `Force`, `SKILL`, `WISESKILL`, … |
+| `[SYSTEM]` | 1 | the scenario's starting character |
+
+`POS` on a city is a plain pixel coordinate on the **1280×960** strategic map
+(`Shape\Map\ChinaMap.SHP`), and the road polylines use the same space — so the
+map, the city markers and the roads line up exactly.
+
+`tools/export_game_data.py` turns this into `port/Resources/gamedata.json`
+(15 factions, 61 cities, 115 roads, 401 generals, 109 spells, 620 objects).
+Validation (`tools/check_gamedata.py`): every road endpoint resolves to a city,
+every city is inside the map bounds, every road has a polyline, and all 400
+general portraits resolve to a real `Shape\FACE\*.SHP` file.
+
+## 6. `TLHS` sprite format (final)
+
+```
++0x00 char[4] "TLHS"
++0x04 u32 0            +0x08 u32 2 (kind)      +0x0c u32 0
++0x10 u32 build/unknown
++0x14 u32 width in pixels
++0x18 u32 row count
++0x1c u32 y anchor     +0x20 u32 x anchor
++0x24 u32[row count]   row offsets (absolute in the file)
+
+row:  repeated segment [u16 x][u16 count][count × u16 pixel]
+      terminated by x == 0xFFFF
+```
+
+The loader's fix-up pass `FUN_0046afe0` proves the layout:
+
+```c
+puVar4 = row;                                   /* first u16 = x      */
+uVar1  = puVar4[1];                             /* second u16 = count */
+*puVar4 = uVar1;                                /* slot0 becomes count */
+puVar4[1] = original_x + *(short *)(base+0x1c); /* slot1 = x + yoff   */
+```
+
+### Pixel format: RGB565 (not RGB555)
+
+The same fix-up applies, when the display-mode flag `DAT_004d044c == 2`:
+
+```c
+*puVar5 = (*puVar5 >> 1) & 0x7FE0 | *puVar5 & 0x1F;
+```
+
+Working backwards, that maps a source word onto DirectDraw's 16-bit 555
+surface layout (R = bits 10..14, G = 5..9, B = 0..4) **iff the source word is
+RGB565** (R = 11..15, G = 6..10, B = 1..5): the low green bit is the one bit
+that gets dropped, exactly as an RGB565 → RGB555 conversion would.
+`FUN_0046d330` confirms it independently — it extracts the red component with
+`(uVar1 >> 8) & 0xF8`, i.e. source bits **11..15**.
+
+Rendering the map with RGB555 produces a garish magenta/green map; with
+RGB565 it produces the game's real palette (tan mountains, yellow plains,
+green woodland, blue water, red roads). Verified with
+`tools/shp_color_compare.py`, which renders the same crop under five
+candidate encodings.
+
+`0x7FFF` is the transparent value. `tools/shp_decode.py` renders a file to
+PNG; `Shape\Map\ChinaMap.SHP` decodes to a clean 1280×960 map.
+
+## 7. Port plan (iOS)
 
 1. **Assets** — decode `TLHS` sprites, convert TGA → PNG, WAV → AAC/m4a, MSK →
    PNG masks; emit atlas + JSON metadata (tools in `tools/`).
@@ -98,6 +196,16 @@ translating the tables).
    the decoded rule tables.
 3. **Packaging** — Xcode project + CI workflow that builds an unsigned `.ipa`
    on a macOS runner (Windows host cannot run `xcodebuild`).
+
+### What is implemented today
+
+* `port/` — UIKit app: the strategic map (ChinaMap sprite + road polylines +
+  city markers coloured by faction), per-city detail sheets (population /
+  defense / money / stationed generals / roads), the 401-general roster with
+  the original portraits, the faction list and a materials gallery.
+* `.github/workflows/build-ipa.yml` — XcodeGen + `xcodebuild CODE_SIGNING_ALLOWED=NO`
+  on `macos-latest`, packages `Payload/Sango2.app` into
+  `Sango2iOS-unsigned.ipa` and uploads it as a build artifact.
 
 Legal note: the original game is © 1999 Odin Soft / UserJoy. The extracted
 assets are used here only for private, non-commercial reverse engineering;

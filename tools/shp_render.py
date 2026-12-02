@@ -29,10 +29,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shp import Shp  # noqa: E402
 
 
-def rgb555(v: int):
-    r = (v >> 10) & 0x1F
-    g = (v >> 5) & 0x1F
-    b = v & 0x1F
+def rgb565(v: int):
+    """Decode one 16-bit pixel (the TLHS words are RGB565, see shp_decode.py)."""
+    r = (v >> 11) & 0x1F
+    g = (v >> 6) & 0x1F
+    b = (v >> 1) & 0x1F
     return (r * 255 // 31, g * 255 // 31, b * 255 // 31)
 
 
@@ -79,7 +80,7 @@ def render(shp: Shp, mode: str) -> Image.Image:
             xx = x - minx + i
             yy = y - miny
             if 0 <= xx < w and 0 <= yy < h:
-                px[xx, yy] = rgb555(v) + (255,)
+                px[xx, yy] = rgb565(v) + (255,)
     return img
 
 

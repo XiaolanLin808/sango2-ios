@@ -94,7 +94,7 @@ final class CityDetailViewController: UIViewController {
 
         // Generals ----------------------------------------------------------
         let stationed = data.generals(in: city)
-        let arriving = data.generalsArrivingIn(city)
+        let arriving = data.generalsArrivingIn(city: city)
         stack.addArrangedSubview(sectionTitle("在此將領 (\(stationed.count))"))
         if stationed.isEmpty && arriving.isEmpty {
             stack.addArrangedSubview(hint("此城暫無將領駐紮。"))
