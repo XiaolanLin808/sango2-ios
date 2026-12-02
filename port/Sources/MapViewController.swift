@@ -60,7 +60,7 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         }
         imageView.image = image
         imageView.widthAnchor.constraint(equalToConstant: image.size.width).isActive = true
-        imageView.heightAnchor.constraint(equalTo: Constant(image.size.height)).isActive = true
+        imageView.heightAnchor.constraint(equalToConstant: image.size.height).isActive = true
 
         let scale = min(view.bounds.width / image.size.width, 1.0)
         scrollView.minimumZoomScale = scale * 0.5
