@@ -31,7 +31,7 @@ INCLUDE_DIRS = [
     ("Shape\\Map", None),
     ("Shape\\BG", None),
     ("Shape\\MENU", None),
-    ("Shape\\FACE", 120),
+    ("Shape\\FACE", None),
     ("Shape\\force", 240),
     ("Shape\\Major\\Body", 240),
     ("Shape\\Major\\Horse", 60),
