@@ -23,7 +23,7 @@ TOOLS = [
     "ini_order.py", "ini_nth.py", "export_game_data.py", "check_gamedata.py",
     "make_icons.py", "shp_color_probe.py", "shp_color_compare.py",
     "preview_map.py", "sync_repo.py", "shp_transparency.py",
-    "shp_zero_pixels.py", "swift_check.py",
+    "shp_zero_pixels.py", "swift_check.py", "simulate_game.py",
 ]
 
 
@@ -84,6 +84,12 @@ def main() -> None:
     src = os.path.join(ROOT, "analysis", "FINDINGS.md")
     if os.path.isfile(src):
         shutil.copy2(src, os.path.join(STAGE, "analysis", "FINDINGS.md"))
+
+    # CI workflow — without this the build-ipa.yml in the working tree is
+    # never shipped and the repo keeps running an older recipe.
+    workflow_dir = os.path.join(ROOT, ".github", "workflows")
+    if os.path.isdir(workflow_dir):
+        copy_tree(workflow_dir, os.path.join(STAGE, ".github", "workflows"))
 
     print("staged:", STAGE)
     report_drift(os.path.join(STAGE, "port", "Sources"),

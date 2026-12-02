@@ -1,5 +1,22 @@
 import UIKit
 
+/// A button on the zoomed map.
+///
+/// The strategic map is 1280×960 points, so on a phone it is displayed at
+/// roughly 0.3× — a 22 point city marker would only be 7 screen points
+/// across.  `MapButton` therefore enlarges its hit area to at least
+/// `minimumTouchSize` *screen* points, whatever the current zoom is.
+final class MapButton: UIButton {
+    /// Minimum touch target in screen points.
+    var minimumTouchSize: CGFloat = 44
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        let dx = min(0, (bounds.width - minimumTouchSize) / 2)
+        let dy = min(0, (bounds.height - minimumTouchSize) / 2)
+        return bounds.insetBy(dx: dx, dy: dy).contains(point)
+    }
+}
+
 /// Strategic map — the playable screen.
 ///
 /// Everything drawn here comes straight out of the original data pack:
@@ -28,16 +45,17 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
     private let markerLayer = CAShapeLayer()
     private let highlightLayer = CAShapeLayer()
 
-    private var cityButtons: [String: UIButton] = [:]
+    private var cityButtons: [String: MapButton] = [:]
     private var cityDots: [String: CAShapeLayer] = [:]
     private var garrisonLabels: [String: UILabel] = [:]
-    private var generalTokens: [String: UIButton] = [:]
+    private var generalTokens: [String: MapButton] = [:]
 
     private var selectedGeneral: GeneralState? {
         get { return GameEngine.shared.selectedGeneral }
         set { GameEngine.shared.selectedGeneral = newValue }
     }
     private var reachable: Set<String> = []
+    private var lastLayoutSize: CGSize = .zero
 
     // MARK: - Lifecycle
 
@@ -111,9 +129,12 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        if scrollView.zoomScale == scrollView.minimumZoomScale && scrollView.contentSize.width == 0 {
-            resetZoom()
-        }
+        // The first layout pass is the only one that can size the scroll
+        // view, so the initial zoom has to wait for it.
+        let size = view.bounds.size
+        guard size != lastLayoutSize else { return }
+        lastLayoutSize = size
+        resetZoom()
     }
 
     private func makeBarButton(title: String, action: Selector) -> UIButton {
@@ -187,7 +208,7 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         markerLayer.lineWidth = 1.0
         canvas.layer.addSublayer(markerLayer)
 
-        if let cities = data?.cities {
+        if let cities = data?.playableCities {
             for city in cities {
                 addMarker(for: city)
             }
@@ -203,7 +224,7 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         let icon = Resource.image("assets/Shape/Map/\(iconName).png")
         let iconSize = icon?.size ?? CGSize(width: 22, height: 18)
 
-        let button = UIButton(type: .custom)
+        let button = MapButton(type: .custom)
         button.frame = CGRect(
             x: CGFloat(city.x) - iconSize.width / 2,
             y: CGFloat(city.y) - iconSize.height / 2,
@@ -260,14 +281,27 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
     }
 
     private func resetZoom() {
-        guard scrollView.bounds.width > 0 else { return }
+        guard scrollView.bounds.width > 0, scrollView.bounds.height > 0 else { return }
         let size = canvas.bounds.size
         guard size.width > 0, size.height > 0 else { return }
         let scale = min(scrollView.bounds.width / size.width, scrollView.bounds.height / size.height)
         scrollView.minimumZoomScale = scale
         scrollView.maximumZoomScale = max(scale * 8, 4)
         scrollView.zoomScale = scale
-        scrollView.contentOffset = .zero
+        // The zoomed map is smaller than the screen, so centre it.
+        let scaled = CGSize(width: size.width * scale, height: size.height * scale)
+        scrollView.contentOffset = CGPoint(
+            x: max(0, (scrollView.bounds.width - scaled.width) / 2),
+            y: max(0, (scrollView.bounds.height - scaled.height) / 2))
+        updateTouchTargets()
+    }
+
+    /// Keep every map marker at least 44 screen points across.
+    private func updateTouchTargets() {
+        let zoom = max(scrollView.zoomScale, 0.01)
+        let size = 44 / zoom
+        for button in cityButtons.values { button.minimumTouchSize = size }
+        for token in generalTokens.values { token.minimumTouchSize = size }
     }
 
     // MARK: - Refresh
@@ -280,7 +314,7 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         }
 
         // City ownership colours.
-        for city in data?.cities ?? [] {
+        for city in data?.playableCities ?? [] {
             guard let dot = cityDots[city.name] else { continue }
             if let cityState = GameEngine.shared.cityState(city.name) {
                 if cityState.isBattlefield {
@@ -306,32 +340,35 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
             }
         }
 
-        // Player general tokens.
+        // General tokens: yours are big and tappable, the enemy's are small
+        // markers so that you can see where the enemy is massing.
         for token in generalTokens.values { token.removeFromSuperview() }
         generalTokens.removeAll()
         var slot: [String: Int] = [:]
-        for general in GameEngine.shared.playerGenerals() {
+        for general in GameEngine.shared.allGenerals() {
             guard let city = data?.cities.first(where: { $0.name == general.city }) else { continue }
+            let isMine = general.faction == state.playerFaction
             let index = slot[general.city] ?? 0
             slot[general.city] = index + 1
-            let column = index % 3
-            let row = index / 3
-            let size: CGFloat = 24
-            let token = UIButton(type: .custom)
+            let column = index % 4
+            let row = index / 4
+            let size: CGFloat = isMine ? 24 : 16
+            let token = MapButton(type: .custom)
             token.frame = CGRect(
                 x: CGFloat(city.x) - 12 + CGFloat(column) * (size + 2),
                 y: CGFloat(city.y) + 10 + CGFloat(row) * (size + 2),
                 width: size,
                 height: size)
             token.setImage(Resource.image(general.portraitPath), for: .normal)
-            token.backgroundColor = UIColor.black.withAlphaComponent(0.7)
-            token.layer.cornerRadius = 6
+            token.backgroundColor = UIColor.black.withAlphaComponent(isMine ? 0.7 : 0.45)
+            token.layer.cornerRadius = isMine ? 6 : 4
             token.clipsToBounds = true
-            token.layer.borderWidth = 2
+            token.layer.borderWidth = isMine ? 2 : 1
             let isSelected = selectedGeneral?.seq == general.seq
             token.layer.borderColor = (isSelected
                 ? UIColor(red: 0.35, green: 1.0, blue: 0.55, alpha: 1)
                 : (GameEngine.shared.color(for: general.faction) ?? .white)).cgColor
+            token.alpha = isMine ? 1.0 : 0.85
             token.accessibilityLabel = general.name
             token.addAction(UIAction { [weak self] _ in
                 self?.generalTapped(general.seq)
@@ -339,6 +376,7 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
             canvas.addSubview(token)
             generalTokens[general.seq] = token
         }
+        updateTouchTargets()
 
         // Selection highlight.
         if let selected = selectedGeneral,
@@ -521,5 +559,6 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         markerLayer.frame = canvas.bounds
         highlightLayer.frame = canvas.bounds
         CATransaction.commit()
+        updateTouchTargets()
     }
 }

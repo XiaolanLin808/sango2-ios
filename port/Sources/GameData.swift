@@ -117,6 +117,15 @@ struct GameData: Codable {
         generals.filter { $0.timeline.first == city.name }
     }
 
+    /// The cities that actually take part in the game.
+    ///
+    /// `Times1.ini` starts with a dummy entry called 盜賊 ("bandits"): no
+    /// population, no owner and — unlike the twelve battlefield towns — not
+    /// a single road leading to it.  It is skipped everywhere.
+    var playableCities: [City] {
+        cities.filter { !($0.population == 0 && $0.king.isEmpty) }
+    }
+
     func color(for city: City) -> UIColor? {
         guard let faction = factionByName[city.king] else { return nil }
         return UIColor(hex: faction.color)

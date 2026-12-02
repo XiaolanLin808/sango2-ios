@@ -19,8 +19,22 @@ targets:
     deploymentTarget: "15.0"
     sources:
       - path: Sources
-    resources:
-      - path: Resources
+      # NOTE: XcodeGen has no `resources:` key — it is silently ignored
+      # ("Unknown key \"resources\" ... will be ignored"), which used to ship
+      # an app bundle without a single asset.  Resources therefore have to be
+      # listed as sources and put into the Copy Bundle Resources phase.
+      # `assets/` is a *folder reference* so the original directory layout
+      # survives into the bundle (Resource.image() looks the files up by
+      # their original paths, e.g. "assets/Shape/Map/ChinaMap.png").
+      - path: Resources/assets
+        type: folder
+        buildPhase: resources
+      - path: Resources/gamedata.json
+        buildPhase: resources
+      - path: Resources/assets.json
+        buildPhase: resources
+      - path: Resources/Assets.xcassets
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Sango2

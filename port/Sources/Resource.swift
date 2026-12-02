@@ -24,9 +24,19 @@ enum Resource {
         return try? Data(contentsOf: url)
     }
 
+    /// Decoded image cache.
+    ///
+    /// The map screen asks for ~150 portraits on every state change; without
+    /// a cache that is 150 disk reads and PNG decodes per tap.  Only ever
+    /// touched from the main thread.
+    private static var imageCache: [String: UIImage] = [:]
+
     static func image(_ path: String) -> UIImage? {
+        if let cached = imageCache[path] { return cached }
         guard let data = data(path) else { return nil }
-        return UIImage(data: data)
+        guard let image = UIImage(data: data) else { return nil }
+        imageCache[path] = image
+        return image
     }
 }
 

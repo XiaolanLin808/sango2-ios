@@ -47,8 +47,8 @@ final class GameEngine {
         fresh.turn = 1
         fresh.playerFaction = playerFaction
 
-        for city in data.cities {
-            // The eleven battlefield towns carry a numeric KING in the INI.
+        for city in data.playableCities {
+            // The twelve battlefield towns carry a numeric KING in the INI.
             let numericKing = !city.king.isEmpty && Int(city.king) != nil
             fresh.cities[city.name] = CityState(
                 king: numericKing ? "" : city.king,
@@ -149,13 +149,21 @@ final class GameEngine {
     }
 
     /// Factions that own at least one city, with their city/general counts.
+    ///
+    /// This is read from the *static* scenario data on purpose: the start
+    /// screen asks for it before any game exists, so it must not depend on
+    /// `state`.
     func playableFactions() -> [(faction: Faction, cities: Int, generals: Int)] {
         guard let data = data else { return [] }
+        let citiesByName = data.citiesByName
         var result: [(Faction, Int, Int)] = []
         for faction in data.factions {
             if faction.name.isEmpty { continue }
             let owned = data.cities.filter { $0.king == faction.name }.count
-            let soldiers = (state?.generals ?? []).filter { $0.faction == faction.name }.count
+            let soldiers = data.generals.filter { general in
+                guard !general.seq.isEmpty, !general.city.isEmpty else { return false }
+                return citiesByName[general.city]?.king == faction.name
+            }.count
             if owned == 0 && soldiers == 0 { continue }
             result.append((faction, owned, soldiers))
         }
@@ -198,8 +206,9 @@ final class GameEngine {
             return .rejected(reason: "本回合移動力不足（需要 \(hops) 段道路）")
         }
 
-        // Attacking somebody else's city?
-        if target.isOwned && target.king != general.faction {
+        // Attacking somebody else's city or storming a battlefield?
+        let hostile = target.isBattlefield || (target.isOwned && target.king != general.faction)
+        if hostile {
             let outcome = resolveBattle(general: general, target: target, route: route,
                                         state: &state, index: index)
             self.state = state
@@ -208,7 +217,21 @@ final class GameEngine {
             return outcome
         }
 
-        // Friendly or empty city: just walk there.
+        // A neutral city simply changes hands.
+        if !target.isOwned && !target.isBattlefield {
+            state.cities[cityName]?.king = general.faction
+            state.generals[index].city = cityName
+            state.generals[index].moves -= hops
+            state.generals[index].faction = general.faction
+            state.citiesTaken += 1
+            state.addLog("\(general.name) 入主 \(cityName)。")
+            self.state = state
+            save()
+            notify()
+            return .captured(city: cityName, defender: "")
+        }
+
+        // Friendly city: just walk there.
         state.generals[index].city = cityName
         state.generals[index].moves -= hops
         if !target.king.isEmpty { state.generals[index].faction = target.king }
@@ -221,10 +244,19 @@ final class GameEngine {
     }
 
     /// End the player's turn: the AI factions move, then the turn counter
-    /// advances and the player's generals get their movement back.
+    /// advances and everybody's movement is restored.
     func endTurn() {
         guard var state = state else { return }
         state.addLog("—— 第 \(state.turn) 回合結束 ——")
+
+        // Everybody gets fresh movement points before the AI plays, otherwise
+        // the AI would run out of movement after its very first turn.  The
+        // AI only gets one road segment per turn — the player plans ahead.
+        for index in state.generals.indices where state.generals[index].alive {
+            state.generals[index].moves = state.generals[index].faction == state.playerFaction
+                ? GameEngine.movementPerTurn
+                : 1
+        }
 
         let factions = aiFactions(in: state)
         for faction in factions {
@@ -232,11 +264,6 @@ final class GameEngine {
         }
 
         state.turn += 1
-        for index in state.generals.indices {
-            if state.generals[index].alive && state.generals[index].faction == state.playerFaction {
-                state.generals[index].moves = GameEngine.movementPerTurn
-            }
-        }
         state.addLog("第 \(state.turn) 回合開始。")
         checkVictory(&state)
         self.state = state
@@ -259,11 +286,21 @@ final class GameEngine {
     private func resolveBattle(general: GeneralState, target: CityState, route: [String],
                                state: inout GameState, index: Int) -> MoveOutcome {
         let destination = route.last ?? general.city
-        let defenderStrength = state.generals
-            .filter { $0.alive && $0.city == destination && $0.faction != general.faction }
-            .reduce(0) { $0 + $1.str }
-        let attackerPower = general.str * 2 + 10 + Int.random(in: -8...8)
-        let defenderPower = target.defense + defenderStrength * 2 + 5 + Int.random(in: -8...8)
+        let defenders = state.generals.filter {
+            $0.alive && $0.city == destination && $0.faction != general.faction
+        }
+        let allies = state.generals.filter {
+            $0.alive && $0.city == destination && $0.faction == general.faction && $0.seq != general.seq
+        }.reduce(0) { $0 + $1.str }
+
+        // A general's martial skill against the city's garrison: the city's
+        // own defence counts, and so does every general already standing in
+        // the target city (the attacker brings his friends along).
+        let attackerPower = general.str * 3 + 30 + Int.random(in: -10...10) + min(allies, 120)
+        let defenderPower = target.defense / 4
+            + min(defenders.count, 3) * 35
+            + 10
+            + Int.random(in: -10...10)
 
         if attackerPower > defenderPower {
             // The city falls.
@@ -325,6 +362,8 @@ final class GameEngine {
     private func aiFactions(in state: GameState) -> [String] {
         var names: [String] = []
         for general in state.generals where general.alive && general.faction != state.playerFaction {
+            // Generals standing in a neutral battlefield have no faction.
+            guard !general.faction.isEmpty else { continue }
             if !names.contains(general.faction) { names.append(general.faction) }
         }
         return names
@@ -341,29 +380,38 @@ final class GameEngine {
             guard let route = graph?.route(from: general.city, to: target) else { continue }
             guard route.count > 1 else { continue }
 
-            // Walk as far as the movement allows; fight if the next step is hostile.
+            // Walk as far as the movement allows; fight if the next step is
+            // hostile and the target is within reach.
+            let hops = min(general.moves, route.count - 1)
             var current = general
             var steps = 0
-            while steps < current.moves {
-                let nextHop = route[min(steps + 1, route.count - 1)]
-                if nextHop == target && route.count - 1 <= current.moves { break }
-                if let cityState = state.cities[nextHop],
-                   cityState.isOwned, cityState.king != faction {
-                    // Attack if we can reach it this turn.
-                    if route.count - 1 <= current.moves {
-                        if let index = state.generals.firstIndex(where: { $0.seq == current.seq }) {
-                            var localState = state
-                            let outcome = resolveBattle(general: current, target: cityState, route: route,
-                                                        state: &localState, index: index)
-                            state = localState
-                            if case .captured = outcome { moved += 1 }
-                        }
+            var fought = false
+            while steps < hops {
+                let nextHop = route[steps + 1]
+                guard let cityState = state.cities[nextHop] else { break }
+                let hostile = cityState.isBattlefield
+                    || (cityState.isOwned && cityState.king != faction)
+                if hostile {
+                    if route.count - 1 <= general.moves,
+                       let index = state.generals.firstIndex(where: { $0.seq == general.seq }) {
+                        let outcome = resolveBattle(general: current, target: cityState, route: route,
+                                                    state: &state, index: index)
+                        if case .captured = outcome { moved += 1 }
+                        fought = true
                     }
                     break
+                }
+                // A neutral city simply changes hands.
+                if !cityState.isOwned {
+                    var neutral = cityState
+                    neutral.king = faction
+                    state.cities[nextHop] = neutral
+                    state.citiesTaken += 1
                 }
                 current.city = nextHop
                 steps += 1
             }
+            if fought { continue }
             if steps > 0 {
                 if let index = state.generals.firstIndex(where: { $0.seq == current.seq }) {
                     state.generals[index].city = current.city
@@ -397,12 +445,27 @@ final class GameEngine {
 
     private func checkVictory(_ state: inout GameState) {
         guard !state.finished else { return }
-        let owned = state.cities.values.filter { $0.king == state.playerFaction }.count
-        let contested = state.cities.values.filter { $0.isOwned }.count
-        if contested > 0 && owned >= contested {
+        var counts: [String: Int] = [:]
+        for city in state.cities.values {
+            guard city.isOwned else { continue }
+            counts[city.king, default: 0] += 1
+        }
+        let contested = counts.values.reduce(0, +)
+        let owned = counts[state.playerFaction] ?? 0
+        guard contested > 0 else { return }
+        let leader = counts.values.max() ?? 0
+
+        if owned >= contested {
+            // The realm is unified.
             state.finished = true
             state.victory = true
             state.addLog("恭喜！\(state.playerFaction) 統一了天下。")
+        } else if state.turn >= 20 && owned >= 3
+                    && Double(owned) >= Double(contested) * 0.8 && owned == leader {
+            // Nobody comes close any more.
+            state.finished = true
+            state.victory = true
+            state.addLog("\(state.playerFaction) 威震天下，無人能敵。")
         }
     }
 
