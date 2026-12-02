@@ -8,7 +8,7 @@ on:
 jobs:
   ios:
     name: Build unsigned iOS .ipa
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 45
     env:
       PROJECT: port
