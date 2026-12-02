@@ -25,10 +25,12 @@ jobs:
       - name: Install XcodeGen
         run: |
           set -euo pipefail
-          URL=$(curl -s https://api.github.com/repos/yonaskolb/XcodeGen/releases/latest \
-                | grep -o 'https://[^"]*xcodegen.zip' | head -n 1)
+          # "releases/latest/download/..." redirects to the newest asset and
+          # does not go through the GitHub API, which is rate limited from the
+          # shared runner IPs (an API failure here looks like a missing file).
+          URL="https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip"
           echo "xcodegen: $URL"
-          curl -sL "$URL" -o xcodegen.zip
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o xcodegen.zip "$URL"
           unzip -q xcodegen.zip
           # The archive layout changed over time: older releases unpacked to
           # bin/xcodegen, newer ones to xcodegen/bin/xcodegen.  The release
