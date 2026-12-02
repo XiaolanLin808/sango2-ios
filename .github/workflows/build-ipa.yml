@@ -19,19 +19,27 @@ jobs:
       - name: Toolchain info
         run: |
           xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
           ls /Applications | grep -E '^Xcode' || true
-          python3 --version
 
       - name: Install XcodeGen
         run: |
           set -euo pipefail
-          URL=$(curl -s https://api.github.com/repos/yonaskolb/XcodeGen/releases/latest \
-                | grep -o 'https://[^"]*xcodegen.zip' | head -n 1)
-          echo "xcodegen: $URL"
-          curl -sL "$URL" -o xcodegen.zip
-          unzip -q xcodegen.zip
-          sudo mv bin/xcodegen /usr/local/bin/xcodegen
-          sudo chmod +x /usr/local/bin/xcodegen
+          if brew list xcodegen >/dev/null 2>&1; then
+            echo "xcodegen already installed"
+          elif brew install xcodegen; then
+            echo "installed via brew"
+          else
+            echo "brew failed, falling back to the release zip"
+            URL=$(curl -s https://api.github.com/repos/yonaskolb/XcodeGen/releases/latest \
+                  | grep -o 'https://[^"]*\.zip' | grep -i xcodegen | head -n 1)
+            echo "xcodegen: $URL"
+            curl -sL "$URL" -o xcodegen.zip
+            unzip -q -o xcodegen.zip
+            BIN=$(find . -type f -name xcodegen -perm +111 | head -n 1)
+            test -n "$BIN"
+            sudo install -m 0755 "$BIN" /usr/local/bin/xcodegen
+          fi
           xcodegen --version
 
       - name: Generate Xcode project
