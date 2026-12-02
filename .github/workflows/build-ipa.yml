@@ -1,0 +1,76 @@
+name: build-ipa
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  ios:
+    name: Build unsigned iOS .ipa
+    runs-on: macos-14
+    timeout-minutes: 45
+    env:
+      PROJECT: port
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain info
+        run: |
+          xcodebuild -version
+          ls /Applications | grep -E '^Xcode' || true
+          python3 --version
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          URL=$(curl -s https://api.github.com/repos/yonaskolb/XcodeGen/releases/latest \
+                | grep -o 'https://[^"]*xcodegen.zip' | head -n 1)
+          echo "xcodegen: $URL"
+          curl -sL "$URL" -o xcodegen.zip
+          unzip -q xcodegen.zip
+          sudo mv bin/xcodegen /usr/local/bin/xcodegen
+          sudo chmod +x /usr/local/bin/xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: port
+        run: xcodegen generate --spec project.yml
+
+      - name: Build app (no signing)
+        working-directory: port
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild \
+            -project Sango2iOS.xcodeproj \
+            -scheme Sango2iOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tee build/xcodebuild.log
+
+      - name: Package .ipa
+        working-directory: port
+        run: |
+          set -euo pipefail
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          echo "app: $APP"
+          test -n "$APP"
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry Sango2iOS-unsigned.ipa Payload
+          unzip -l Sango2iOS-unsigned.ipa | head -n 30
+          file Payload/*.app/Sango2
+
+      - name: Upload .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sango2iOS-unsigned-ipa
+          path: port/Sango2iOS-unsigned.ipa
+          if-no-files-found: error

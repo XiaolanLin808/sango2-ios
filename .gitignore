@@ -1,0 +1,18 @@
+# iOS build output
+build/
+DerivedData/
+*.ipa
+Payload/
+
+# local agent/tool caches (never commit)
+tools/ghidra_*.zip
+tools/jdk*.zip
+tools/ghidra_*/
+tools/jdk-*/
+
+# original game data (copyrighted; fetched separately)
+SANGO2.mdf
+game/
+assets/
+analysis/ghidra_all/
+analysis/*.png
