@@ -72,11 +72,15 @@ The result is an `itms-services://` link.  Open the install page on the iPhone
 verified, trust the developer profile under
 *Settings → General → VPN & Device Management*.
 
+The page, the manifest and a copy of the signed IPA are published under
+`sango2/` as well, so the link keeps working even when a published build is
+removed from the bucket again.
+
 Current build:
 
 | | |
 |---|---|
-| Install page | `https://pub-a389a0d7145848308400196fc87d192d.r2.dev/signed/0.2.0-2-qsango2-957db7e6/index.html` |
+| Install page (stable) | `https://pub-a389a0d7145848308400196fc87d192d.r2.dev/sango2/install.html` |
 | Version | 0.2.0 (build 2) |
 | Bundle id | `com.apps.epid` (the provisioning profile decides it) |
 | Size | 29.8 MB |

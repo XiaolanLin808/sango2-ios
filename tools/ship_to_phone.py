@@ -236,6 +236,7 @@ def sign(r2_key: str) -> str:
     api(f"https://api.github.com/repos/{SIGNER_REPO}/actions/workflows/"
         f"custom-sign.yml/dispatches", method="POST", body=body)
     say(f"signing dispatched (request {request_id})")
+    prefix = f"signed/{VERSION}-{BUILD}-q{request_id}"
 
     for _ in range(120):
         time.sleep(15)
@@ -249,37 +250,29 @@ def sign(r2_key: str) -> str:
         if run["status"] == "completed":
             if run["conclusion"] != "success":
                 raise SystemExit(f"signing failed: {run['conclusion']}")
-            return install_link(run["id"])
+            return install_link(prefix)
     raise SystemExit("signing did not finish in time")
 
 
-def install_link(run_id: int) -> str:
-    """Read the manifest + install page the signing run published."""
+def install_link(prefix: str) -> str:
+    """Check the published page and manifest of a build and return the link."""
     listing = api(f"{WORKER}/r2/list?prefix=signed/&limit=200")
     objects = listing.get("objects", []) if isinstance(listing, dict) else []
     say(f"  signed objects in R2: {len(objects)}")
     for entry in objects:
         say(f"    {entry['key']} ({entry['size']} bytes)")
 
-    # The manifest is the file the itms-services link points at.
-    prefix = None
-    for entry in objects:
-        if entry["key"].endswith("/manifest.plist"):
-            prefix = entry["key"].rsplit("/", 1)[0]
-    if prefix is None:
-        raise SystemExit("no manifest.plist found in R2")
     manifest_url = f"{PUBLIC_R2}/{prefix}/manifest.plist"
-    link = f"itms-services://?action=download-manifest&url={manifest_url}"
     page_url = f"{PUBLIC_R2}/{prefix}/index.html"
 
-    # Verify that the manifest and the IPA are really reachable.
+    # Verify that the manifest and the page are really reachable.
     for url in (manifest_url, page_url):
         with urllib.request.urlopen(url, timeout=120) as response:
             body = response.read()
         say(f"  {url} -> {response.status} ({len(body)} bytes)")
     with urllib.request.urlopen(manifest_url, timeout=120) as response:
         say("  manifest:\n" + response.read().decode()[:600])
-    return link
+    return f"itms-services://?action=download-manifest&url={manifest_url}"
 
 
 def main() -> None:

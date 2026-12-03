@@ -70,6 +70,12 @@ final class PlayabilityUITests: XCTestCase {
         let targetName = String(target.identifier.dropFirst("city-".count))
         tap(target)
 
+        // What did the app do with the tap?  The city sheet, a message or a
+        // move — the status line and the log in the CI output say which.
+        Thread.sleep(forTimeInterval: 3)
+        print("[test] after city tap: status=\(status.label) sheets=\(app.sheets.count) "
+              + "alerts=\(app.alerts.count) buttons=\(app.buttons.count)")
+
         // 5. The general walked there: it stands in another city now.
         let moved = NSPredicate(format: "value != %@", startCity!)
         expectation(for: moved, evaluatedWith: general)

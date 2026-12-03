@@ -9,6 +9,7 @@ Usage: python tools/publish_install_page.py <version> <build> <run-tag>
 
 from __future__ import annotations
 
+import plistlib
 import sys
 import urllib.parse
 import urllib.request
@@ -53,29 +54,63 @@ def upload(key: str, body: bytes, content_type: str) -> None:
         print(f"upload {key}:", response.status, response.read().decode()[:120])
 
 
+def fetch(url: str) -> bytes:
+    request = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(request, timeout=1800) as response:
+        return response.read()
+
+
+def stable_manifest(bundle_id: str, version: str, build: str, title: str) -> bytes:
+    """A manifest that points at the stable copy of the IPA.
+
+    The published objects under `signed/<id>/` can be removed from the
+    bucket (the admin "reject" button deletes them), so the install page
+    points at `sango2/Sango2.ipa`, which nothing deletes.
+    """
+    manifest = {
+        "items": [{
+            "assets": [{"kind": "software-package",
+                        "url": f"{PUBLIC_R2}/sango2/Sango2.ipa"}],
+            "metadata": {"bundle-identifier": bundle_id, "bundle-version": build,
+                         "kind": "software", "title": title},
+        }],
+    }
+    return plistlib.dumps(manifest, fmt=plistlib.FMT_XML, sort_keys=False)
+
+
 def main() -> None:
     version, build, tag = sys.argv[1], sys.argv[2], sys.argv[3]
     prefix = f"signed/{version}-{build}-q{tag}"
-    manifest = f"{PUBLIC_R2}/{prefix}/manifest.plist"
-    html = PAGE.format(version=version, build=build, manifest=manifest).encode("utf-8")
+    versioned_manifest = f"{PUBLIC_R2}/{prefix}/manifest.plist"
+    stable_manifest_url = f"{PUBLIC_R2}/sango2/manifest.plist"
 
-    # The versioned page next to the build ...
-    upload(f"{prefix}/index.html", html, "text/html; charset=utf-8")
-    # ... and a stable address that always points at the newest build.
-    upload("sango2/install.html", html, "text/html; charset=utf-8")
-    with urllib.request.urlopen(
-            urllib.request.Request(f"{PUBLIC_R2}/{prefix}/manifest.plist", headers={"User-Agent": UA}),
-            timeout=120) as response:
-        manifest_body = response.read()
-    upload("sango2/manifest.plist", manifest_body, "application/xml")
+    # The versioned page next to the build uses the manifest of that build ...
+    upload(f"{prefix}/index.html",
+           PAGE.format(version=version, build=build, manifest=versioned_manifest).encode("utf-8"),
+           "text/html; charset=utf-8")
 
-    page_url = f"{PUBLIC_R2}/{prefix}/index.html"
+    # ... and the stable address uses the stable manifest, which survives a
+    # build that is removed from the bucket.
+    upload("sango2/install.html",
+           PAGE.format(version=version, build=build, manifest=stable_manifest_url).encode("utf-8"),
+           "text/html; charset=utf-8")
+
+    # A copy of the IPA under a prefix that the cleanup never touches.
+    ipa = fetch(f"{PUBLIC_R2}/{prefix}/com.apps.epid.ipa")
+    print(f"  signed IPA: {len(ipa) / 1_000_000:.1f} MB")
+    upload("sango2/Sango2.ipa", ipa, "application/octet-stream")
+
+    upload("sango2/manifest.plist",
+           stable_manifest("com.apps.epid", version, build, "群英传2"),
+           "application/xml")
+
+    page_url = f"{PUBLIC_R2}/sango2/install.html"
     with urllib.request.urlopen(urllib.request.Request(page_url, headers={"User-Agent": UA}),
                                 timeout=120) as response:
         body = response.read().decode()
     print("page:", response.status, page_url)
-    print("stable:", f"{PUBLIC_R2}/sango2/install.html")
-    print("install link: itms-services://?action=download-manifest&url=" + manifest)
+    print("build page:", f"{PUBLIC_R2}/{prefix}/index.html")
+    print("install link: itms-services://?action=download-manifest&url=" + stable_manifest_url)
     if "三國群英傳 2" not in body:
         raise SystemExit("the page does not contain the game title")
 

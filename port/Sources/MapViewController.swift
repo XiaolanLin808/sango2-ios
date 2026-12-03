@@ -479,19 +479,25 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
     private func generalTapped(_ seq: String) {
         guard let general = GameEngine.shared.general(seq: seq) else { return }
         guard general.faction == GameEngine.shared.state?.playerFaction else {
+            print("[sango2] generalTapped \(general.name): not ours (faction=\(general.faction))")
             showAlert(title: general.name, message: "敵方將領。\n武 \(general.str)　智 \(general.intelligence)　體 \(general.hp)")
             return
         }
         if selectedGeneral?.seq == seq {
             selectedGeneral = nil
+            print("[sango2] generalTapped \(general.name): deselected")
         } else {
             selectedGeneral = general
+            print("[sango2] generalTapped \(general.name): selected (city=\(general.city), moves=\(general.moves))")
         }
         refresh()
     }
 
     private func cityTapped(_ name: String) {
-        if let selected = selectedGeneral, reachable.contains(name) {
+        let selected = selectedGeneral
+        print("[sango2] cityTapped \(name): selected=\(selected?.name ?? "-") "
+              + "reachable=\(reachable.contains(name)) reachableCities=\(reachable.sorted())")
+        if let selected = selected, reachable.contains(name) {
             performMove(general: selected, to: name)
             return
         }
@@ -506,6 +512,7 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
 
     private func performMove(general: GeneralState, to city: String) {
         let outcome = GameEngine.shared.move(generalSeq: general.seq, to: city)
+        print("[sango2] performMove \(general.name) -> \(city): \(outcome)")
         switch outcome {
         case .moved(let path):
             animateTravel(path: path, general: general)
