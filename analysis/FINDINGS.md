@@ -255,3 +255,17 @@ permission.
   phone, so every marker gets a 44 point touch target.  The general portraits
   grow downwards only, otherwise they would swallow the taps on the city
   marker right above them.
+* **How a tap is resolved** (this replaced the hit areas above): enlarging the
+  buttons makes the targets of neighbouring markers overlap, and UIKit gives
+  the tap to whichever marker is drawn on top.  The canvas now handles every
+  tap itself and gives it to the marker whose *centre* is nearest to the touch
+  (within 24 screen points).  A tap on a city icon therefore always selects
+  that city, a tap on a portrait always selects that general - at any zoom.
+* **The hub**: the KORRIDOR worker keeps its Games tab in
+  `admin/published.json` and lists a build when the admin approves it.  The
+  signing workflow writes `builds-registry/<id>.json` and publishes the IPA,
+  the manifest and the page under `signed/<id>/`; `ship_to_phone.py` then
+  approves the build, so the phone can download the IPA from the hub.  Note
+  that approving and rejecting are different: "reject" *deletes* the published
+  objects, which is why the game was also copied to `sango2/` (a prefix the
+  cleanup never touches).

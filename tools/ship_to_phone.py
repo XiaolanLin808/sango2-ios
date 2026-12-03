@@ -314,6 +314,15 @@ def install_link(prefix: str) -> str:
     return f"itms-services://?action=download-manifest&url={manifest_url}"
 
 
+def publish_page(prefix: str) -> None:
+    """Put the game's own install page next to the build (and at a stable
+    address), so the hub does not show the signer's generic page."""
+    tag = prefix.split("-q", 1)[1]
+    script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                          "tools", "publish_install_page.py")
+    subprocess.run([sys.executable, script, VERSION, BUILD, tag], check=True)
+
+
 def main() -> None:
     action = sys.argv[1] if len(sys.argv) > 1 else "all"
     os.makedirs(WORK, exist_ok=True)
@@ -337,6 +346,8 @@ def main() -> None:
         prefix = sign(key)
         say("")
         say(install_link(prefix))
+        # The game's own install page replaces the signer's generic one.
+        publish_page(prefix)
         # Show it on the hub so the phone can download it from there too.
         approve(prefix.strip("/").split("/", 1)[1])
         link = f"itms-services://?action=download-manifest&url={PUBLIC_R2}/{prefix}/manifest.plist"

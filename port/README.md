@@ -76,12 +76,16 @@ The page, the manifest and a copy of the signed IPA are published under
 `sango2/` as well, so the link keeps working even when a published build is
 removed from the bucket again.
 
+The signed build is also listed on the KORRIDOR hub under **Games** (the
+`ship_to_phone.py` step `approve` publishes it in the admin registry), so the
+phone can download the IPA from the hub itself.
+
 Current build:
 
 | | |
 |---|---|
 | Install page (stable) | `https://pub-a389a0d7145848308400196fc87d192d.r2.dev/sango2/install.html` |
-| Version | 0.2.0 (build 2) |
+| Version | 0.2.0 (build 3) |
 | Bundle id | `com.apps.epid` (the provisioning profile decides it) |
 | Size | 29.8 MB |
 
@@ -133,6 +137,19 @@ Two launch switches help the automation:
 |---|---|
 | `-sango2.reset YES` | wipe the saved game before starting |
 | `SANGO2_AUTOSTART=1` | skip the faction picker and start the scenario |
+
+## How a tap on the map is resolved
+
+At the default zoom the 1280×960 map is shown at 0.3×, so a city marker is
+only 7 screen points across and neighbouring markers are only a few points
+apart.  Enlarging every button to a 44 point touch target makes those
+targets overlap, and UIKit gives the tap to whichever marker happens to be
+drawn on top — tapping a city could select a general standing next to it.
+
+The canvas therefore handles every tap itself and gives it to the marker
+whose centre is nearest to the touch (within 24 screen points).  A tap on a
+city icon always selects that city, a tap on a portrait always selects that
+general.  The last action is shown in the line above the toolbar.
 
 ## Converter
 
