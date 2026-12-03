@@ -43,26 +43,38 @@ PAGE = """<!doctype html>
 """
 
 
+def upload(key: str, body: bytes, content_type: str) -> None:
+    request = urllib.request.Request(
+        f"{WORKER}/r2/upload?key={urllib.parse.quote(key)}",
+        data=body,
+        headers={"Content-Type": content_type, "User-Agent": UA},
+        method="POST")
+    with urllib.request.urlopen(request, timeout=180) as response:
+        print(f"upload {key}:", response.status, response.read().decode()[:120])
+
+
 def main() -> None:
     version, build, tag = sys.argv[1], sys.argv[2], sys.argv[3]
     prefix = f"signed/{version}-{build}-q{tag}"
     manifest = f"{PUBLIC_R2}/{prefix}/manifest.plist"
     html = PAGE.format(version=version, build=build, manifest=manifest).encode("utf-8")
 
-    key = f"{prefix}/index.html"
-    request = urllib.request.Request(
-        f"{WORKER}/r2/upload?key={urllib.parse.quote(key)}",
-        data=html,
-        headers={"Content-Type": "text/html; charset=utf-8", "User-Agent": UA},
-        method="POST")
-    with urllib.request.urlopen(request, timeout=180) as response:
-        print("upload:", response.status, response.read().decode()[:200])
+    # The versioned page next to the build ...
+    upload(f"{prefix}/index.html", html, "text/html; charset=utf-8")
+    # ... and a stable address that always points at the newest build.
+    upload("sango2/install.html", html, "text/html; charset=utf-8")
+    with urllib.request.urlopen(
+            urllib.request.Request(f"{PUBLIC_R2}/{prefix}/manifest.plist", headers={"User-Agent": UA}),
+            timeout=120) as response:
+        manifest_body = response.read()
+    upload("sango2/manifest.plist", manifest_body, "application/xml")
 
     page_url = f"{PUBLIC_R2}/{prefix}/index.html"
     with urllib.request.urlopen(urllib.request.Request(page_url, headers={"User-Agent": UA}),
                                 timeout=120) as response:
         body = response.read().decode()
     print("page:", response.status, page_url)
+    print("stable:", f"{PUBLIC_R2}/sango2/install.html")
     print("install link: itms-services://?action=download-manifest&url=" + manifest)
     if "三國群英傳 2" not in body:
         raise SystemExit("the page does not contain the game title")

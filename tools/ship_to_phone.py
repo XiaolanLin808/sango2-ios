@@ -117,6 +117,12 @@ def latest_build_run() -> dict:
         for run in candidates:
             say(f"  run {run['id']}: {run['conclusion']}")
         raise SystemExit("no successful build-ipa run yet")
+    # Prefer the build of the current main, not an older one.
+    repo = api(f"https://api.github.com/repos/{APP_REPO}")
+    head = api(f"https://api.github.com/repos/{APP_REPO}/branches/main")["commit"]["sha"]
+    for run in good:
+        if run["head_sha"] == head:
+            return run
     return good[0]
 
 
@@ -233,10 +239,9 @@ def sign(r2_key: str) -> str:
 
     for _ in range(120):
         time.sleep(15)
-        runs = api(f"https://api.github.com/repos/{SIGNER_REPO}/actions/runs?per_page=10")
+        runs = api(f"https://api.github.com/repos/{SIGNER_REPO}/actions/runs?per_page=15")
         run = next((r for r in runs["workflow_runs"]
                     if r["name"] == "Custom Sign IPA"
-                    and r["head_sha"] == runs["workflow_runs"][0]["head_sha"]
                     and request_id in (r.get("display_title") or "")), None)
         if run is None:
             continue

@@ -108,6 +108,28 @@ The app is playable with taps only:
 
 Progress is stored in `UserDefaults` and restored on the next launch.
 
+## The UI test (proof that it is playable)
+
+`port/UITests/PlayabilityUITests.swift` plays the game on a simulator and
+checks every step through the app's accessibility tree:
+
+1. the faction picker appears and lists the factions of `Times1.ini`,
+2. tapping a faction opens the map (the status line says whose turn it is),
+3. tapping one of our generals selects it,
+4. the cities it can reach are marked, tapping one moves the general there
+   (the test reads back the city the general stands in),
+5. "結束回合" hands over to the AI and the turn counter advances.
+
+The workflow `.github/workflows/ui-test.yml` runs it on a macOS runner
+(`xcodebuild test`) and uploads a screenshot of the map.
+
+Two launch switches help the automation:
+
+| Switch | Effect |
+|---|---|
+| `-sango2.reset YES` | wipe the saved game before starting |
+| `SANGO2_AUTOSTART=1` | skip the faction picker and start the scenario |
+
 ## Converter
 
 ```bash

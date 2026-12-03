@@ -17,7 +17,18 @@ final class MapButton: UIButton {
     /// and the city could not be picked any more.
     var growsDownwards = false
 
+    /// Blocks a point (given in the superview's coordinates) from this
+    /// button.
+    ///
+    /// The general portraits are small and their touch target is large, so
+    /// without this the portrait of the general in the next town would
+    /// swallow the tap on the city icon next to it.
+    var isBlocked: ((CGPoint) -> Bool)?
+
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        if let isBlocked, let superview, isBlocked(superview.convert(point, from: self)) {
+            return false
+        }
         let dx = min(0, (bounds.width - minimumTouchSize) / 2)
         if growsDownwards {
             let extra = max(0, minimumTouchSize - bounds.height)
@@ -60,6 +71,7 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
 
     private var cityButtons: [String: MapButton] = [:]
     private var cityDots: [String: CAShapeLayer] = [:]
+    private var cityIconRects: [CGRect] = []
     private var garrisonLabels: [String: UILabel] = [:]
     private var generalTokens: [String: MapButton] = [:]
 
@@ -255,6 +267,7 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         // The UI test finds the city markers by this identifier.
         button.accessibilityIdentifier = "city-\(city.name)"
         canvas.addSubview(button)
+        cityIconRects.append(button.frame)
 
         // Faction colour pip.
         let dot = CAShapeLayer()
@@ -320,7 +333,10 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
     /// Keep every map marker at least 44 screen points across.
     private func updateTouchTargets() {
         let zoom = max(scrollView.zoomScale, 0.01)
-        let size = 44 / zoom
+        // 44 screen points, but never more than 80 map points: at the default
+        // zoom the whole map is shown, and a hit area of 147 map points would
+        // cover a good part of it.
+        let size = min(44 / zoom, 80)
         for button in cityButtons.values { button.minimumTouchSize = size }
         for token in generalTokens.values { token.minimumTouchSize = size }
     }
@@ -376,6 +392,11 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
             let size: CGFloat = isMine ? 24 : 16
             let token = MapButton(type: .custom)
             token.growsDownwards = true
+            // A portrait must never swallow the tap on a city icon.
+            token.isBlocked = { [weak self] point in
+                guard let self else { return false }
+                return self.cityIconRects.contains { $0.contains(point) }
+            }
             token.frame = CGRect(
                 x: CGFloat(city.x) - 12 + CGFloat(column) * (size + 2),
                 y: CGFloat(city.y) + 10 + CGFloat(row) * (size + 2),

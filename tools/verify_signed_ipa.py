@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 import plistlib
 import sys
 import urllib.request
@@ -11,6 +12,7 @@ import zipfile
 PUBLIC_R2 = "https://pub-a389a0d7145848308400196fc87d192d.r2.dev"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
+SAVE_DIR = r"C:\Users\xAdmin\AppData\Local\Temp\opencode\sango2-ship"
 
 
 def main() -> None:
@@ -21,6 +23,15 @@ def main() -> None:
     with urllib.request.urlopen(request, timeout=1800) as response:
         blob = response.read()
     print(f"  {len(blob) / 1_000_000:.1f} MB")
+
+    # Keep a local copy: the bucket is shared and a build can be removed
+    # from it, but the signed IPA is the one thing that cannot be rebuilt
+    # without a new signing run.
+    os.makedirs(SAVE_DIR, exist_ok=True)
+    local = os.path.join(SAVE_DIR, os.path.basename(prefix) + ".ipa")
+    with open(local, "wb") as handle:
+        handle.write(blob)
+    print(f"  saved a copy: {local}")
 
     with zipfile.ZipFile(io.BytesIO(blob)) as archive:
         names = archive.namelist()

@@ -229,3 +229,29 @@ Legal note: the original game is © 1999 Odin Soft / UserJoy. The extracted
 assets are used here only for private, non-commercial reverse engineering;
 redistributing them (or a build containing them) requires the rights holder's
 permission.
+
+
+## Later: shipping it to the iPhone (2026-12)
+
+* **The battle formula was tuned once.** The original numbers made captures
+  impossible (2255 battles, 0 captures in a full simulation), so the port uses
+  attacker `STR * 3 + 30 (+/-10) + min(allies STR, 120)` against defender
+  `city DEFENSE / 4 + min(garrison, 3) * 35 + 10 (+/-10)`.  The old formula
+  is still documented above for reference.
+* **CI**: the repository is public, because GitHub gives macOS runners to
+  public repositories for free (a private repository got "job cancelled", no
+  runner was ever assigned).  The build runs on `macos-15`.
+* **Signing**: `tools/ship_to_phone.py` downloads the unsigned IPA, uploads it
+  to the Cloudflare R2 bucket through the Worker proxy and dispatches the
+  `custom-sign` workflow of `ipa-web-signer`.  The signing certificate lives
+  in that repository under `certs/` (an in-house profile,
+  `ProvisionsAllDevices`, team `3YYH3MTSSU`), because
+  `api.sideloading.net` is gone and every download 404s.
+* **The UI test** (`port/UITests/PlayabilityUITests.swift`) plays the game on
+  a simulator: it taps a faction, a general and a city and reads the result
+  back from the accessibility tree, so it proves the port is playable with
+  taps and not only that it compiles.
+* **Hit areas**: the map is 1280x960 points and is shown at about 0.3x on a
+  phone, so every marker gets a 44 point touch target.  The general portraits
+  grow downwards only, otherwise they would swallow the taps on the city
+  marker right above them.
