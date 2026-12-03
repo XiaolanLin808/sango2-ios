@@ -249,8 +249,7 @@ def sign(r2_key: str) -> str:
         time.sleep(15)
         runs = api(f"https://api.github.com/repos/{SIGNER_REPO}/actions/runs?per_page=15")
         run = next((r for r in runs["workflow_runs"]
-                    if r["name"] == "Custom Sign IPA"
-                    and request_id in (r.get("display_title") or "")), None)
+                    if request_id in (r.get("display_title") or "")), None)
         if run is None:
             continue
         say(f"  run {run['id']}: {run['status']}/{run['conclusion']}")
