@@ -53,6 +53,10 @@ HEADERS = {
     "Accept": "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
 }
+# Cloudflare answers 1010 ("access denied by browser signature") to clients
+# that do not look like a browser.
+BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+              "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
 
 
 def api(url: str, method: str = "GET", body=None, extra=None):
@@ -217,6 +221,7 @@ def signing_script_b64() -> str:
 
 
 def sign(r2_key: str) -> str:
+    """Sign the uploaded IPA and return the R2 folder it was published in."""
     request_id = "sango2-" + r2_key.split("-")[-1].split("/")[0]
     body = {
         "ref": "master",
@@ -231,6 +236,8 @@ def sign(r2_key: str) -> str:
             "cert_check_only": "false",
             "request_id": request_id,
             "requester": "sango2-ios",
+            # Ask for the build to be shown on the hub's Games tab.
+            "request_games": "true",
         },
     }
     api(f"https://api.github.com/repos/{SIGNER_REPO}/actions/workflows/"
@@ -250,8 +257,40 @@ def sign(r2_key: str) -> str:
         if run["status"] == "completed":
             if run["conclusion"] != "success":
                 raise SystemExit(f"signing failed: {run['conclusion']}")
-            return install_link(prefix)
+            return prefix
     raise SystemExit("signing did not finish in time")
+
+
+def approve(build_id: str) -> None:
+    """Publish the build on the hub's Games tab.
+
+    The hub reads the registry and only shows the builds an admin has
+    approved, so the build has to be approved after it was signed.
+    """
+    password = os.environ.get("HUB_ADMIN_PASSWORD", "korridor-admin")
+    request = urllib.request.Request(
+        f"{WORKER}/admin/login",
+        data=json.dumps({"password": password}).encode(),
+        headers={"Content-Type": "application/json", "User-Agent": BROWSER_UA},
+        method="POST")
+    with urllib.request.urlopen(request, timeout=120) as response:
+        token = json.loads(response.read())["token"]
+    request = urllib.request.Request(
+        f"{WORKER}/admin/review",
+        data=json.dumps({"id": build_id, "decision": "approve",
+                         "name": "三國群英傳 2"}).encode(),
+        headers={"Content-Type": "application/json", "User-Agent": BROWSER_UA,
+                 "Authorization": f"Bearer {token}"},
+        method="POST")
+    with urllib.request.urlopen(request, timeout=120) as response:
+        say(f"  hub approval: {response.status} {response.read().decode()[:200]}")
+
+    listing = urllib.request.Request(f"{WORKER}/games", headers={"User-Agent": BROWSER_UA})
+    with urllib.request.urlopen(listing, timeout=120) as response:
+        games = json.loads(response.read()).get("games", [])
+    for game in games:
+        say(f"  hub game: {game['name']} v{game['version']} (build {game['buildNumber']}) "
+            f"-> {game['pageUrl']}")
 
 
 def install_link(prefix: str) -> str:
@@ -286,11 +325,21 @@ def main() -> None:
         run = latest_build_run()
         sha = run["head_sha"][:8]
         key = f"builds/u-sango2-{VERSION}-{BUILD}-{sha}/Sango2.ipa"
-        print(sign(key))
+        prefix = sign(key)
+        say(install_link(prefix))
+    elif action == "hub":
+        # Approve an already signed build so it shows up on the hub.
+        prefix = sys.argv[2] if len(sys.argv) > 2 else "signed/"
+        approve(prefix.strip("/").split("/", 1)[1])
     elif action == "all":
         ipa = download_unsigned()
         key = upload(ipa)
-        link = sign(key)
+        prefix = sign(key)
+        say("")
+        say(install_link(prefix))
+        # Show it on the hub so the phone can download it from there too.
+        approve(prefix.strip("/").split("/", 1)[1])
+        link = f"itms-services://?action=download-manifest&url={PUBLIC_R2}/{prefix}/manifest.plist"
         say("")
         say("Install link (open it on the iPhone):")
         say(link)

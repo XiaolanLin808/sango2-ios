@@ -1,44 +1,23 @@
 import UIKit
 
-/// A button on the zoomed map.
+/// A marker on the map.
 ///
 /// The strategic map is 1280×960 points, so on a phone it is displayed at
 /// roughly 0.3× — a 22 point city marker would only be 7 screen points
-/// across.  `MapButton` therefore enlarges its hit area to at least
-/// `minimumTouchSize` *screen* points, whatever the current zoom is.
+/// across.  The button therefore does *not* handle the tap itself: the
+/// canvas looks for the marker nearest to the touch (`mapTapped`), which
+/// gives every marker a finger-sized target without the targets of two
+/// neighbouring markers fighting over the same tap.
+///
+/// The button exists so that the accessibility tree names every city and
+/// every general (the UI test finds them that way).
 final class MapButton: UIButton {
-    /// Minimum touch target in screen points.
-    var minimumTouchSize: CGFloat = 44
+}
 
-    /// When true the hit area grows downwards only.
-    ///
-    /// The general portraits sit right below the city marker.  If their hit
-    /// area also grew upwards, it would swallow every tap on the city icon
-    /// and the city could not be picked any more.
-    var growsDownwards = false
-
-    /// Blocks a point (given in the superview's coordinates) from this
-    /// button.
-    ///
-    /// The general portraits are small and their touch target is large, so
-    /// without this the portrait of the general in the next town would
-    /// swallow the tap on the city icon next to it.
-    var isBlocked: ((CGPoint) -> Bool)?
-
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        if let isBlocked, let superview, isBlocked(superview.convert(point, from: self)) {
-            return false
-        }
-        let dx = min(0, (bounds.width - minimumTouchSize) / 2)
-        if growsDownwards {
-            let extra = max(0, minimumTouchSize - bounds.height)
-            let rect = CGRect(x: bounds.minX + dx, y: bounds.minY,
-                              width: bounds.width - 2 * dx, height: bounds.height + extra)
-            return rect.contains(point)
-        }
-        let dy = min(0, (bounds.height - minimumTouchSize) / 2)
-        return bounds.insetBy(dx: dx, dy: dy).contains(point)
-    }
+/// What a tap on the map hit.
+private enum MapTarget {
+    case city(String)
+    case general(String)
 }
 
 /// Strategic map — the playable screen.
@@ -56,12 +35,13 @@ final class MapButton: UIButton {
 /// * the cities it can reach light up,
 /// * tap one of those cities to walk there — or to attack and capture it,
 /// * "結束回合" lets the other factions move.
-final class MapViewController: UIViewController, UIScrollViewDelegate {
+final class MapViewController: UIViewController, UIScrollViewDelegate, UIGestureRecognizerDelegate {
 
     private let scrollView = UIScrollView()
     private let canvas = UIView()
     private let mapImageView = UIImageView()
     private let caption = UILabel()
+    private let eventLabel = UILabel()
     private let statusLabel = UILabel()
 
     private var data = GameData.shared
@@ -71,9 +51,9 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
 
     private var cityButtons: [String: MapButton] = [:]
     private var cityDots: [String: CAShapeLayer] = [:]
-    private var cityIconRects: [CGRect] = []
     private var garrisonLabels: [String: UILabel] = [:]
     private var generalTokens: [String: MapButton] = [:]
+    private var events: [String] = []
 
     private var selectedGeneral: GeneralState? {
         get { return GameEngine.shared.selectedGeneral }
@@ -102,6 +82,18 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         caption.textColor = .lightGray
         caption.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(caption)
+
+        // The last thing that happened on the map.  The UI test reads it to
+        // see what a tap did.
+        eventLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        eventLabel.textColor = UIColor(red: 0.55, green: 0.9, blue: 0.65, alpha: 1)
+        eventLabel.backgroundColor = UIColor.black.withAlphaComponent(0.45)
+        eventLabel.textAlignment = .center
+        eventLabel.numberOfLines = 1
+        eventLabel.lineBreakMode = .byTruncatingTail
+        eventLabel.accessibilityIdentifier = "event"
+        eventLabel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(eventLabel)
 
         statusLabel.font = .systemFont(ofSize: 13, weight: .medium)
         statusLabel.textColor = .white
@@ -137,6 +129,11 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
             bar.bottomAnchor.constraint(equalTo: caption.topAnchor, constant: -6),
             bar.heightAnchor.constraint(equalToConstant: 38),
+
+            eventLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
+            eventLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
+            eventLabel.bottomAnchor.constraint(equalTo: bar.topAnchor, constant: -4),
+            eventLabel.heightAnchor.constraint(equalToConstant: 18),
 
             statusLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
             statusLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
@@ -195,6 +192,12 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         mapImageView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         mapImageView.contentMode = .scaleToFill
         canvas.addSubview(mapImageView)
+
+        // Every tap on the map is handled here, not by the marker buttons:
+        // the canvas picks the marker nearest to the touch.
+        let tap = UITapGestureRecognizer(target: self, action: #selector(mapTapped(_:)))
+        tap.delegate = self
+        canvas.addGestureRecognizer(tap)
 
         let backgroundPath = data?.map.background ?? "assets/Shape/Map/ChinaMap.png"
         if let image = Resource.image(backgroundPath) {
@@ -266,8 +269,9 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         button.accessibilityLabel = city.name
         // The UI test finds the city markers by this identifier.
         button.accessibilityIdentifier = "city-\(city.name)"
+        // The canvas handles the tap, so the button must not swallow it.
+        button.isUserInteractionEnabled = false
         canvas.addSubview(button)
-        cityIconRects.append(button.frame)
 
         // Faction colour pip.
         let dot = CAShapeLayer()
@@ -297,13 +301,8 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         canvas.addSubview(badge)
         garrisonLabels[city.name] = badge
 
-        button.addAction(UIAction { [weak self] _ in
-            self?.cityTapped(city.name)
-        }, for: .touchUpInside)
-
         cityButtons[city.name] = button
     }
-
     /// The original picks one of four city icons by the size of the town.
     private func cityIconName(for city: City) -> String {
         switch city.population {
@@ -327,19 +326,8 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         scrollView.contentOffset = CGPoint(
             x: max(0, (scrollView.bounds.width - scaled.width) / 2),
             y: max(0, (scrollView.bounds.height - scaled.height) / 2))
-        updateTouchTargets()
     }
 
-    /// Keep every map marker at least 44 screen points across.
-    private func updateTouchTargets() {
-        let zoom = max(scrollView.zoomScale, 0.01)
-        // 44 screen points, but never more than 80 map points: at the default
-        // zoom the whole map is shown, and a hit area of 147 map points would
-        // cover a good part of it.
-        let size = min(44 / zoom, 80)
-        for button in cityButtons.values { button.minimumTouchSize = size }
-        for token in generalTokens.values { token.minimumTouchSize = size }
-    }
 
     // MARK: - Refresh
 
@@ -391,12 +379,6 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
             let row = index / 4
             let size: CGFloat = isMine ? 24 : 16
             let token = MapButton(type: .custom)
-            token.growsDownwards = true
-            // A portrait must never swallow the tap on a city icon.
-            token.isBlocked = { [weak self] point in
-                guard let self else { return false }
-                return self.cityIconRects.contains { $0.contains(point) }
-            }
             token.frame = CGRect(
                 x: CGFloat(city.x) - 12 + CGFloat(column) * (size + 2),
                 y: CGFloat(city.y) + 10 + CGFloat(row) * (size + 2),
@@ -417,13 +399,11 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
             // reads the city the general stands in from the value.
             token.accessibilityIdentifier = (isMine ? "general-player-" : "general-enemy-") + general.seq
             token.accessibilityValue = "city:\(general.city)"
-            token.addAction(UIAction { [weak self] _ in
-                self?.generalTapped(general.seq)
-            }, for: .touchUpInside)
+            // The canvas handles the tap, so the portrait must not swallow it.
+            token.isUserInteractionEnabled = false
             canvas.addSubview(token)
             generalTokens[general.seq] = token
         }
-        updateTouchTargets()
 
         // Selection highlight.
         if let selected = selectedGeneral,
@@ -476,31 +456,87 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
 
     // MARK: - Interaction
 
+    /// A tap on the map.
+    ///
+    /// The markers are only a few points across at the default zoom and they
+    /// are close together, so the tap is not given to the button under the
+    /// finger: the marker *nearest* to the touch wins.  That way a tap on a
+    /// city icon always selects that city, even though a general portrait or
+    /// a neighbouring city is only a few points away.
+    @objc private func mapTapped(_ recognizer: UITapGestureRecognizer) {
+        let point = recognizer.location(in: canvas)
+        guard let target = nearestMarker(to: point) else {
+            note("點擊了地圖空白處")
+            return
+        }
+        switch target {
+        case .city(let name):
+            cityTapped(name)
+        case .general(let seq):
+            generalTapped(seq)
+        }
+    }
+
+    /// The marker closest to a point on the map.
+    private func nearestMarker(to point: CGPoint) -> MapTarget? {
+        // The reach is measured on the screen: a marker that is more than
+        // 24 screen points away is not hit by accident.
+        let zoom = max(scrollView.zoomScale, 0.01)
+        let reach = 24 / zoom
+
+        var best: (distance: CGFloat, target: MapTarget)?
+        func consider(_ distance: CGFloat, _ target: MapTarget) {
+            guard distance <= reach else { return }
+            if best == nil || distance < best!.distance {
+                best = (distance, target)
+            }
+        }
+
+        for (name, button) in cityButtons {
+            let center = CGPoint(x: button.frame.midX, y: button.frame.midY)
+            consider(center.distance(to: point), .city(name))
+        }
+        for (seq, token) in generalTokens {
+            let center = CGPoint(x: token.frame.midX, y: token.frame.midY)
+            consider(center.distance(to: point), .general(seq))
+        }
+        return best?.target
+    }
+
+    /// Remember what happened, so the player (and the UI test) can see it.
+    private func note(_ text: String) {
+        events.append(text)
+        if events.count > 8 { events.removeFirst() }
+        eventLabel.text = text
+        eventLabel.accessibilityValue = events.joined(separator: " ｜ ")
+        print("[sango2] \(text)")
+    }
+
     private func generalTapped(_ seq: String) {
         guard let general = GameEngine.shared.general(seq: seq) else { return }
         guard general.faction == GameEngine.shared.state?.playerFaction else {
-            print("[sango2] generalTapped \(general.name): not ours (faction=\(general.faction))")
+            note("敵方將領 \(general.name)")
             showAlert(title: general.name, message: "敵方將領。\n武 \(general.str)　智 \(general.intelligence)　體 \(general.hp)")
             return
         }
         if selectedGeneral?.seq == seq {
             selectedGeneral = nil
-            print("[sango2] generalTapped \(general.name): deselected")
+            note("取消選擇 \(general.name)")
         } else {
             selectedGeneral = general
-            print("[sango2] generalTapped \(general.name): selected (city=\(general.city), moves=\(general.moves))")
+            note("選擇 \(general.name)（\(general.city)，移動力 \(general.moves)）")
         }
         refresh()
     }
 
     private func cityTapped(_ name: String) {
         let selected = selectedGeneral
-        print("[sango2] cityTapped \(name): selected=\(selected?.name ?? "-") "
-              + "reachable=\(reachable.contains(name)) reachableCities=\(reachable.sorted())")
         if let selected = selected, reachable.contains(name) {
+            note("\(selected.name) → \(name)")
             performMove(general: selected, to: name)
             return
         }
+        note("查看 \(name)")
         guard let data = data, let city = data.cities.first(where: { $0.name == name }) else { return }
         let detail = CityDetailViewController(city: city, data: data)
         if let sheet = detail.sheetPresentationController {
@@ -512,18 +548,21 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
 
     private func performMove(general: GeneralState, to city: String) {
         let outcome = GameEngine.shared.move(generalSeq: general.seq, to: city)
-        print("[sango2] performMove \(general.name) -> \(city): \(outcome)")
         switch outcome {
         case .moved(let path):
+            note("\(general.name) 抵達 \(city)")
             animateTravel(path: path, general: general)
         case .captured(let city, let defender):
             selectedGeneral = nil
+            note("\(general.name) 攻下 \(city)")
             showAlert(title: "攻下 \(city)",
                       message: "\(general.name) 攻破了 \(defender) 的守軍，\(city) 易主。")
         case .repelled(let city, _):
+            note("\(general.name) 攻擊 \(city) 失敗")
             showAlert(title: "攻擊失敗",
                       message: "\(city) 的守軍挡住了 \(general.name) 的進攻。")
         case .rejected(let reason):
+            note("無法移動：\(reason)")
             showAlert(title: "無法移動", message: reason)
         }
     }
@@ -629,6 +668,22 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         markerLayer.frame = canvas.bounds
         highlightLayer.frame = canvas.bounds
         CATransaction.commit()
-        updateTouchTargets()
+    }
+
+    // MARK: - UIGestureRecognizerDelegate
+
+    /// The map can be scrolled and tapped at the same time.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        return true
+    }
+}
+
+private extension CGPoint {
+    /// Distance between two points.
+    func distance(to other: CGPoint) -> CGFloat {
+        let dx = x - other.x
+        let dy = y - other.y
+        return (dx * dx + dy * dy).squareRoot()
     }
 }
