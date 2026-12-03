@@ -48,3 +48,34 @@ targets:
         INFOPLIST_FILE: Info.plist
         MARKETING_VERSION: "0.2.0"
         CURRENT_PROJECT_VERSION: "2"
+
+  # The UI test plays the game on a simulator: it taps a faction, a general
+  # and a city and checks that the general really moved.  It is the proof
+  # that the port is playable with taps, not only that it compiles.
+  Sango2iOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Sango2iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.port.sanguo.sango2.uitests
+        TEST_TARGET_NAME: Sango2iOS
+        GENERATE_INFOPLIST_FILE: "YES"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: ""
+        DEVELOPMENT_TEAM: ""
+
+schemes:
+  Sango2iOS:
+    build:
+      targets:
+        Sango2iOS: all
+        Sango2iOSUITests: [test]
+    test:
+      targets:
+        - Sango2iOSUITests
+      gatherCoverageData: false

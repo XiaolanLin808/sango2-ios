@@ -85,6 +85,8 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         statusLabel.layer.cornerRadius = 8
         statusLabel.clipsToBounds = true
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
+        // The UI test reads the state of the game from this label.
+        statusLabel.accessibilityIdentifier = "status"
         view.addSubview(statusLabel)
 
         let bar = UIStackView()
@@ -94,9 +96,12 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         bar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(bar)
 
-        bar.addArrangedSubview(makeBarButton(title: "結束回合", action: #selector(endTurnTapped)))
-        bar.addArrangedSubview(makeBarButton(title: "戰報", action: #selector(logTapped)))
-        bar.addArrangedSubview(makeBarButton(title: "換勢力", action: #selector(restartTapped)))
+        bar.addArrangedSubview(makeBarButton(title: "結束回合", identifier: "end-turn",
+                                             action: #selector(endTurnTapped)))
+        bar.addArrangedSubview(makeBarButton(title: "戰報", identifier: "battle-log",
+                                             action: #selector(logTapped)))
+        bar.addArrangedSubview(makeBarButton(title: "換勢力", identifier: "change-faction",
+                                             action: #selector(restartTapped)))
 
         NSLayoutConstraint.activate([
             caption.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
@@ -137,13 +142,14 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         resetZoom()
     }
 
-    private func makeBarButton(title: String, action: Selector) -> UIButton {
+    private func makeBarButton(title: String, identifier: String, action: Selector) -> UIButton {
         let button = UIButton(type: .system)
         button.setTitle(title, for: .normal)
         button.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
         button.setTitleColor(.white, for: .normal)
         button.backgroundColor = UIColor(white: 0.22, alpha: 0.95)
         button.layer.cornerRadius = 8
+        button.accessibilityIdentifier = identifier
         button.addTarget(self, action: action, for: .touchUpInside)
         return button
     }
@@ -233,6 +239,8 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
         )
         button.setImage(icon, for: .normal)
         button.accessibilityLabel = city.name
+        // The UI test finds the city markers by this identifier.
+        button.accessibilityIdentifier = "city-\(city.name)"
         canvas.addSubview(button)
 
         // Faction colour pip.
@@ -370,6 +378,10 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
                 : (GameEngine.shared.color(for: general.faction) ?? .white)).cgColor
             token.alpha = isMine ? 1.0 : 0.85
             token.accessibilityLabel = general.name
+            // The UI test finds the general tokens by this identifier and
+            // reads the city the general stands in from the value.
+            token.accessibilityIdentifier = (isMine ? "general-player-" : "general-enemy-") + general.seq
+            token.accessibilityValue = "city:\(general.city)"
             token.addAction(UIAction { [weak self] _ in
                 self?.generalTapped(general.seq)
             }, for: .touchUpInside)
@@ -392,6 +404,22 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
             highlight.addEllipse(in: rect)
         }
         highlightLayer.path = highlight
+
+        // Mark the cities the selected general can reach.  The UI test uses
+        // this to find a target city without knowing the scenario data; a
+        // hostile city is marked apart from a safe one, because the outcome
+        // of a battle is a dice roll.
+        let playerFaction = GameEngine.shared.state?.playerFaction
+        for (name, button) in cityButtons {
+            guard reachable.contains(name) else {
+                button.accessibilityValue = nil
+                continue
+            }
+            let cityState = GameEngine.shared.cityState(name)
+            let hostile = (cityState?.isBattlefield ?? false)
+                || ((cityState?.isOwned ?? false) && cityState?.king != playerFaction)
+            button.accessibilityValue = hostile ? "reachable-hostile" : "reachable-safe"
+        }
 
         // Status line.
         if let selected = selectedGeneral {

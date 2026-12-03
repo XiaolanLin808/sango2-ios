@@ -24,6 +24,7 @@ TOOLS = [
     "make_icons.py", "shp_color_probe.py", "shp_color_compare.py",
     "preview_map.py", "sync_repo.py", "shp_transparency.py",
     "shp_zero_pixels.py", "swift_check.py", "simulate_game.py",
+    "ship_to_phone.py", "publish_install_page.py", "verify_signed_ipa.py",
 ]
 
 
@@ -67,6 +68,7 @@ def main() -> None:
     # The app itself: sources + resources.
     copy_tree(os.path.join(ROOT, "port", "Sources"), os.path.join(STAGE, "port", "Sources"))
     copy_tree(os.path.join(ROOT, "port", "Resources"), os.path.join(STAGE, "port", "Resources"))
+    copy_tree(os.path.join(ROOT, "port", "UITests"), os.path.join(STAGE, "port", "UITests"))
     for name in ("project.yml", "Info.plist", "README.md"):
         src = os.path.join(ROOT, "port", name)
         if os.path.isfile(src):

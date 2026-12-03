@@ -5,8 +5,14 @@ Unofficial iOS port slice of **三國群英傳 2 / Heroes of the Three Kingdoms 
 (Ghidra 12.2 provider) on the original Windows executable and data pack.
 
 > The original game and all extracted assets remain the property of their
-> rights holder. This repository is private and is used for personal,
-> non-commercial study. Do not redistribute it.
+> rights holder. This repository is used for personal, non-commercial study.
+> Do not redistribute it.
+>
+> The repository is **public** because GitHub only gives macOS runners to
+> public repositories for free — the private version could not build an iOS
+> app at all ("job cancelled", no runner assigned).  The same applies to
+> `XiaolanLin808/ipa-web-signer`, whose `certs/` folder holds the signing
+> certificate that the OTA install uses.
 
 ## What is in here
 
@@ -20,7 +26,7 @@ Unofficial iOS port slice of **三國群英傳 2 / Heroes of the Three Kingdoms 
 
 ## Build
 
-The app is built on macOS (GitHub Actions runner `macos-14`):
+The app is built on macOS (GitHub Actions runner `macos-15`):
 
 ```bash
 brew install xcodegen
@@ -28,16 +34,52 @@ cd port && xcodegen generate --spec project.yml
 xcodebuild -project Sango2iOS.xcodeproj -scheme Sango2iOS \
            -configuration Release -sdk iphoneos \
            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
-mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Sango2iOS.app Payload/
+mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Sango2.app Payload/
 zip -qry Sango2iOS-unsigned.ipa Payload
 ```
 
 The workflow `.github/workflows/build-ipa.yml` performs exactly these steps and
-uploads `Sango2iOS-unsigned.ipa` as a build artifact.
+uploads `Sango2iOS-unsigned.ipa` as a build artifact.  It also checks that the
+bundle really contains `gamedata.json`, the map and the portraits before it
+packages the IPA — XcodeGen has **no** `resources:` key (it prints
+`Unknown key "resources" ... will be ignored`), so the resources have to be
+listed as sources with an explicit `buildPhase: resources`.
 
 The produced IPA is **unsigned**: install it with AltStore/SideStore or sign it
 with your own Apple Developer certificate (or an ad-hoc signature on a Mac)
 before installing on a device.
+
+## Installing on the iPhone
+
+`tools/ship_to_phone.py` runs the whole path from a green build to an
+install link:
+
+```bash
+python tools/ship_to_phone.py all
+```
+
+1. `sango2-ios` builds the unsigned IPA on a macOS runner.
+2. The IPA is uploaded to the R2 bucket through the Cloudflare Worker proxy
+   (`/api/r2/upload`, no credentials needed).
+3. The `ipa-web-signer` repository signs it with the certificate in `certs/`
+   and publishes the signed IPA, an OTA `manifest.plist` and an install page
+   back to the bucket.
+4. `tools/verify_signed_ipa.py` downloads the result and checks that it is a
+   signed arm64 app bundle with all its resources.
+
+The result is an `itms-services://` link.  Open the install page on the iPhone
+(Safari) and tap **Install**; if iOS complains that the app cannot be
+verified, trust the developer profile under
+*Settings → General → VPN & Device Management*.
+
+Current build:
+
+| | |
+|---|---|
+| Install page | `https://pub-a389a0d7145848308400196fc87d192d.r2.dev/signed/0.2.0-2-qsango2-957db7e6/index.html` |
+| Version | 0.2.0 (build 2) |
+| Bundle id | `com.apps.epid` (the provisioning profile decides it) |
+| Size | 29.8 MB |
 
 ## Reverse-engineering notes (see `../analysis/FINDINGS.md`)
 

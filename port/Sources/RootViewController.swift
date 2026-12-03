@@ -28,6 +28,12 @@ final class RootViewController: UITabBarController {
 
         if GameEngine.shared.hasGame {
             viewControllers = [map, gallery, info]
+        } else if ProcessInfo.processInfo.environment["SANGO2_AUTOSTART"] != nil {
+            // CI takes a screenshot of the map without a human in the loop:
+            // the environment variable starts the scenario right away and
+            // selects a general, so the screenshot shows the map with the
+            // reachable cities highlighted.
+            startAutomatically()
         } else {
             showSetup()
         }
@@ -35,6 +41,20 @@ final class RootViewController: UITabBarController {
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+    }
+
+    /// Start the first playable faction and show the map.
+    private func startAutomatically() {
+        let factions = GameEngine.shared.playableFactions()
+        guard let faction = factions.first else {
+            showSetup()
+            return
+        }
+        GameEngine.shared.newGame(playerFaction: faction.faction.name)
+        if let general = GameEngine.shared.playerGenerals().first {
+            GameEngine.shared.selectedGeneral = general
+        }
+        showMap()
     }
 
     @objc private func gameRestarted() {
