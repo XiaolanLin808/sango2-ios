@@ -10,8 +10,21 @@ final class MapButton: UIButton {
     /// Minimum touch target in screen points.
     var minimumTouchSize: CGFloat = 44
 
+    /// When true the hit area grows downwards only.
+    ///
+    /// The general portraits sit right below the city marker.  If their hit
+    /// area also grew upwards, it would swallow every tap on the city icon
+    /// and the city could not be picked any more.
+    var growsDownwards = false
+
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         let dx = min(0, (bounds.width - minimumTouchSize) / 2)
+        if growsDownwards {
+            let extra = max(0, minimumTouchSize - bounds.height)
+            let rect = CGRect(x: bounds.minX + dx, y: bounds.minY,
+                              width: bounds.width - 2 * dx, height: bounds.height + extra)
+            return rect.contains(point)
+        }
         let dy = min(0, (bounds.height - minimumTouchSize) / 2)
         return bounds.insetBy(dx: dx, dy: dy).contains(point)
     }
@@ -362,6 +375,7 @@ final class MapViewController: UIViewController, UIScrollViewDelegate {
             let row = index / 4
             let size: CGFloat = isMine ? 24 : 16
             let token = MapButton(type: .custom)
+            token.growsDownwards = true
             token.frame = CGRect(
                 x: CGFloat(city.x) - 12 + CGFloat(column) * (size + 2),
                 y: CGFloat(city.y) + 10 + CGFloat(row) * (size + 2),

@@ -21,6 +21,19 @@ final class PlayabilityUITests: XCTestCase {
         app.launch()
     }
 
+    /// Tap a marker.
+    ///
+    /// The map is zoomed out, so a marker is only a few points across and
+    /// XCUITest refuses to tap it ("not hittable").  Tapping its centre by
+    /// coordinate works anyway — that is exactly what a finger does.
+    private func tap(_ element: XCUIElement) {
+        if element.isHittable {
+            element.tap()
+        } else {
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+    }
+
     func testPickFactionSelectGeneralMoveAndEndTurn() {
         // 1. The start screen lists the factions of the scenario.
         let faction = app.staticTexts["何進"]
@@ -43,7 +56,7 @@ final class PlayabilityUITests: XCTestCase {
         let startCity = general.value as? String
         XCTAssertTrue(startCity?.hasPrefix("city:") == true,
                       "the general does not report its city: \(startCity ?? "nil")")
-        general.tap()
+        tap(general)
         XCTAssertTrue(status.label.contains("已選"),
                       "the general was not selected: \(status.label)")
 
@@ -55,7 +68,7 @@ final class PlayabilityUITests: XCTestCase {
         XCTAssertTrue(target.waitForExistence(timeout: 30),
                       "no reachable city was marked")
         let targetName = String(target.identifier.dropFirst("city-".count))
-        target.tap()
+        tap(target)
 
         // 5. The general walked there: it stands in another city now.
         let moved = NSPredicate(format: "value != %@", startCity!)

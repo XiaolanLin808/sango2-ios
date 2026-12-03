@@ -91,7 +91,19 @@ def main() -> None:
     # never shipped and the repo keeps running an older recipe.
     workflow_dir = os.path.join(ROOT, ".github", "workflows")
     if os.path.isdir(workflow_dir):
-        copy_tree(workflow_dir, os.path.join(STAGE, ".github", "workflows"))
+        staged_workflows = os.path.join(STAGE, ".github", "workflows")
+        copy_tree(workflow_dir, staged_workflows)
+        # Copying does not delete: a workflow that was removed in the working
+        # tree would keep running in the repo forever.
+        wanted = set(os.listdir(workflow_dir))
+        for name in os.listdir(staged_workflows):
+            if name not in wanted:
+                path = os.path.join(staged_workflows, name)
+                print("  -- removed stale workflow:", name)
+                if os.path.isdir(path):
+                    shutil.rmtree(path)
+                else:
+                    os.remove(path)
 
     print("staged:", STAGE)
     report_drift(os.path.join(STAGE, "port", "Sources"),
