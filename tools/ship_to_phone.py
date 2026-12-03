@@ -46,7 +46,7 @@ PUBLIC_R2 = "https://pub-a389a0d7145848308400196fc87d192d.r2.dev"
 SIGNER_DIR = r"C:\port\korridor-ipa-signer"
 WORK = r"C:\Users\xAdmin\AppData\Local\Temp\opencode\sango2-ship"
 VERSION = "0.2.0"
-BUILD = "2"
+BUILD = "3"
 
 HEADERS = {
     "Authorization": f"Bearer {GITHUB_TOKEN}",
