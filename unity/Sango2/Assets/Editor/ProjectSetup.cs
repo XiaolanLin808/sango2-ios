@@ -49,6 +49,10 @@ namespace Sango2.EditorTools
             UnityEditor.PlayerSettings.SetApiCompatibilityLevel(
                 IOS, ApiCompatibilityLevel.NET_Standard_2_0);
             UnityEditor.PlayerSettings.iOS.targetOSVersionString = "15.0";
+            // The name under which the game shows up on the phone: the
+            // Chinese title of the original game.
+            UnityEditor.PlayerSettings.iOS.applicationDisplayName =
+                "群英传2";
             UnityEditor.PlayerSettings.iOS.appleEnableAutomaticSigning = false;
             UnityEditor.PlayerSettings.iOS.appleDeveloperTeamID = "";
             UnityEditor.PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly;

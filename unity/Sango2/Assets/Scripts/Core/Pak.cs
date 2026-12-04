@@ -83,6 +83,20 @@ namespace Sango2
             }
 
             string root = Application.streamingAssetsPath;
+            // On iOS and on the desktop the streaming assets are a plain
+            // directory, but some platforms hand out a URL instead - the
+            // file system APIs of .NET do not understand those.
+            if (root.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
+            {
+                root = root.Substring("file://".Length);
+            }
+            if (root.StartsWith("jar:", StringComparison.OrdinalIgnoreCase) ||
+                root.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                Debug.LogError("Sango2: the archive has to be read through " +
+                               "UnityWebRequest on this platform");
+                return null;
+            }
             string pakPath = Path.Combine(root, "Sango2.pak");
             string indexPath = Path.Combine(root, "sango2.index.json");
 

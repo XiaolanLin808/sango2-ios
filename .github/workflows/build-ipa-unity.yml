@@ -1,0 +1,115 @@
+name: build-ipa-unity
+
+# The Unity port of the game.  The build needs a macOS runner (Xcode and
+# the iOS playback engine) and a Unity licence; see the README.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'unity/**'
+      - '.github/workflows/build-ipa-unity.yml'
+
+jobs:
+  ios:
+    name: Build unsigned iOS .ipa (Unity)
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      # The original archive is 117 MB - too big for a file in the
+      # repository, so it lives in the "data" release instead.
+      PAK_URL: https://github.com/XiaolanLin808/sango2-ios/releases/download/data/Sango2.pak
+      PAK_SHA256: c326a50c10745a90350c9cab19fed8ae35db1da8bcc13f1ab50cef90ab6d6727
+      BUILD_DIR: build/iOS
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain info
+        run: |
+          xcodebuild -version
+          python3 --version
+
+      - name: Download the original game archive
+        run: |
+          set -euo pipefail
+          mkdir -p unity/Sango2/Assets/StreamingAssets
+          curl -fsSL --retry 5 --retry-delay 5 \
+            -o unity/Sango2/Assets/StreamingAssets/Sango2.pak "$PAK_URL"
+          # The port was written against this exact archive.
+          echo "$PAK_SHA256  unity/Sango2/Assets/StreamingAssets/Sango2.pak" | shasum -a 256 -c -
+          ls -lh unity/Sango2/Assets/StreamingAssets/Sango2.pak
+
+      - name: Build the Xcode project
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          targetPlatform: iOS
+          projectPath: unity/Sango2
+          buildMethod: Sango2.EditorTools.IosBuilder.BuildIOS
+          customParameters: -buildOutput ${{ github.workspace }}/${{ env.BUILD_DIR }}
+          buildsPath: build
+          buildName: iOS
+          # The "data" release tag would otherwise be taken for the version.
+          versioning: Custom
+          version: 0.3.0
+          cacheUnityInstallationOnMac: true
+
+      - name: Build the app (no signing)
+        run: |
+          set -euo pipefail
+          cd "$BUILD_DIR"
+          PROJECT=$(find . -maxdepth 1 -name '*.xcodeproj' | head -n 1)
+          echo "project: $PROJECT"
+          test -n "$PROJECT"
+          # Unity names the scheme after the product, so it is read out of
+          # the project instead of being guessed.
+          SCHEME=$(xcodebuild -list -json -project "$PROJECT" \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["project"]["schemes"][0])')
+          echo "scheme: $SCHEME"
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tee xcodebuild.log
+
+      - name: Package .ipa
+        run: |
+          set -euo pipefail
+          APP=$(find "$BUILD_DIR/DerivedData/Build/Products/Release-iphoneos" \
+            -maxdepth 1 -name '*.app' | head -n 1)
+          echo "app: $APP"
+          test -n "$APP"
+
+          # The archive and the data have to be inside the bundle, otherwise
+          # the game starts on a black screen.
+          test -f "$APP/Data/Raw/Sango2.pak"
+          test -f "$APP/Data/Raw/sango2.index.json"
+          test -f "$APP/Data/Managed/Metadata/global-metadata.dat"
+          ls -lh "$APP/Data/Raw"
+
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          rm -rf "$BUILD_DIR/Sango2iOS-unsigned.ipa"
+          cd "$BUILD_DIR"
+          zip -qry Sango2iOS-unsigned.ipa Payload
+          unzip -l Sango2iOS-unsigned.ipa | head -n 20
+          ls -lh Sango2iOS-unsigned.ipa
+
+      - name: Upload .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sango2iOS-unsigned-ipa
+          path: build/iOS/Sango2iOS-unsigned.ipa
+          if-no-files-found: error

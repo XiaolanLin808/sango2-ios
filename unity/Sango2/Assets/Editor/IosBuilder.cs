@@ -14,6 +14,10 @@ namespace Sango2.EditorTools
     /// so this script only has to produce an unsigned IPA that the signer can
     /// take.  Unity cannot sign without a certificate, therefore the build
     /// runs with <c>CODE_SIGNING_ALLOWED=NO</c>.
+    ///
+    /// The Xcode project is written to the folder given by
+    /// <c>-buildOutput</c> (or <c>-customBuildPath</c>, which the GameCI
+    /// builder passes), so the CI knows where to find it.
     /// </summary>
     public static class IosBuilder
     {
@@ -23,7 +27,9 @@ namespace Sango2.EditorTools
         /// <summary>Entry point for CI: <c>Unity -executeMethod ...BuildIOS</c>.</summary>
         public static void BuildIOS()
         {
-            BuildIOS(GetArgument("-buildOutput") ?? DefaultBuildPath);
+            BuildIOS(GetArgument("-buildOutput") ??
+                     GetArgument("-customBuildPath") ??
+                     DefaultBuildPath);
         }
 
         public static void BuildIOS(string output)
@@ -41,12 +47,23 @@ namespace Sango2.EditorTools
                     "least the bootstrap scene");
             }
 
-            Directory.CreateDirectory(output);
+            // A relative path is relative to the project folder, not to the
+            // working directory of the editor process.
+            string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string outputPath = Path.IsPathRooted(output)
+                ? Path.GetFullPath(output)
+                : Path.GetFullPath(Path.Combine(projectRoot, output));
+
+            Directory.CreateDirectory(outputPath);
+
+            // Unity's Xcode project runs the IL2CPP conversion itself, so it
+            // has to be the Release configuration.
+            EditorUserBuildSettings.iOSXcodeBuildConfig = XcodeBuildConfig.Release;
 
             var options = new BuildPlayerOptions
             {
                 scenes = scenes,
-                locationPathName = Path.Combine(output, "iOS"),
+                locationPathName = outputPath,
                 target = BuildTarget.iOS,
                 targetGroup = BuildTargetGroup.iOS,
                 options = BuildOptions.None,
@@ -61,6 +78,17 @@ namespace Sango2.EditorTools
             {
                 throw new Exception($"iOS build failed: {summary.result}");
             }
+
+            // Tell the CI where the Xcode project is.  The name depends on the
+            // product name (Unity-iPhone for the old project type, the
+            // product name for the Swift one), so it is looked up instead of
+            // guessed.
+            string[] projects = Directory.GetFiles(outputPath, "*.xcodeproj");
+            if (projects.Length == 0)
+            {
+                throw new Exception($"no Xcode project in {outputPath}");
+            }
+            Debug.Log($"Sango2: Xcode project {projects[0]}");
         }
 
         /// <summary>Adds the bootstrap scene if it is not in the build settings.</summary>
