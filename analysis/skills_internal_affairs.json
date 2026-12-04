@@ -1,0 +1,4108 @@
+{
+  "version": "1.0.0",
+  "meta": {
+    "title": "Sango 2 (1.05+) - WISE general skills (武將技能) and 內政 monthly update",
+    "source_binary": "C:\\port\\sango2\\三国群英传2 原版修正版1.05+\\Sango2.exe",
+    "source_sha256": "dd50853c0c2878f2c20e4036620aeb7310570eb6c7bcaf5724cfe4b71ac763ec",
+    "analysis_tool": "REA MCP -> Ghidra 12.2 (ghidra provider)",
+    "analysis_profile": "cb7a46390d16939d0aa2f9af62f7ae5404894165c5e4d33a11aa873289028fe5",
+    "decompile_dump": "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\*.c",
+    "data_source": "C:\\port\\sanguo\\analysis\\pak105_data2\\MAGIC.INI",
+    "method": "static analysis only - no screen capture, no runtime instrumentation, no game driving",
+    "encoding": "all Chinese strings in this file are Big5 (cp950) as stored in the game data; name_big5_hex is the raw Big5 byte sequence",
+    "notes": [
+      "Every number quoted here was read out of the Ghidra decompile dump; nothing is inferred from the game manual.",
+      "Where the engine behaviour could not be established from the binary the item is listed under \"undeterminable\" with an explicit reason."
+    ]
+  },
+  "structures": {
+    "wise_skill_table": {
+      "base": "0x4a61a8",
+      "allocation": "FUN_00469df0(0xC00)  (3072 bytes = 128 slots x 0x18)",
+      "index": "skill id == [WISE] SEQUENCE (1..67); index bound check is `id < 0x80`",
+      "stride": "0x18",
+      "fields": {
+        "0x00": "char*  name  (setter FUN_0040a50f / getter FUN_0040a52f)",
+        "0x04": "int    ATTRIB (setter FUN_0040a550 / getter FUN_0040a571)",
+        "0x08": "int    ACTIVE (setter FUN_0040a593 / getter FUN_0040a5b4)",
+        "0x0c": "int    LEVEL  (setter FUN_0040a5d6 / getter FUN_0040a5f7)",
+        "0x10": "int    EXECUTE(setter FUN_0040a619 / getter FUN_0040a63a)",
+        "0x14": "int    WISELEVEL (setter FUN_0040a65c / getter FUN_0040a67d)"
+      },
+      "loader": "FUN_0042f3c8 @ 0x42f3c8 (reads MAGIC.INI)",
+      "display_helpers": "FUN_0040a69f \"(初)/(中)/(高)\" and FUN_0040a6ff \"初/中/高\" (WISELEVEL 0..3) - display only"
+    },
+    "general": {
+      "note": "general record; the WISE skill ids live at +0x5C..+0x63 (8 bytes)",
+      "fields": {
+        "0x0c": "char*  FACE picture object (FUN_0042cf1e)",
+        "0x10": "short  max HP   (體力上限)",
+        "0x12": "short  cur HP   (體力)",
+        "0x14": "short  max MP   (技力上限)",
+        "0x16": "short  cur MP   (技力)",
+        "0x18": "short  BASEHP",
+        "0x1a": "short  BASEMP",
+        "0x2a": "int    BASEEXP",
+        "0x2e": "short  level",
+        "0x30": "short  copy of 武力 (+0x34)",
+        "0x32": "short  copy of 智力 (+0x36)",
+        "0x34": "short  武力 STR",
+        "0x36": "short  智力 INT",
+        "0x38": "short  士氣 morale (init 0x50 = 80)",
+        "0x3a": "short  init 0",
+        "0x3c": "short  忠誠度 loyalty (init 0x5a = 90)",
+        "0x42": "short  max 步兵數 infantry  (= FUN_00409fb6: level*5, capped 100)",
+        "0x44": "short  cur 步兵數 infantry",
+        "0x46": "short  max 騎兵數 cavalry  (= FUN_00409fd8: max(0,(level-20)*5), capped 100)",
+        "0x48": "short  cur 騎兵數 cavalry",
+        "0x5c..0x63": "byte[8] WISE skill ids",
+        "0x64": "byte   selected WISE slot index (FUN_00406ae7)",
+        "0x8b": "uint   troop-class bitmap",
+        "0x8f": "short  TYPE (INIV key TYPE)",
+        "0x91": "int    general class (1 = 君主 class, 2 = 太守 class)",
+        "0x95": "uint   flags, bit0 = \"already acted this month\"",
+        "0x99": "short  horse id (0x9b = second horse id)",
+        "0xbf": "pointer to the faction this general is loyal to (LOYAL)",
+        "0xc3": "pointer to the BLOOD record",
+        "0xc7": "short  CONSTANCY (堅定度, default 3)",
+        "0xcb": "pointer to the owning faction",
+        "0xd7": "pointer to the assigned city",
+        "0xe3": "pointer to the next general in the city roster",
+        "0xf3": "pointer to the next general globally"
+      },
+      "troop_caps": {
+        "infantry_max": "FUN_00409fb6 @ 0x409fb6 : level < 20 ? level*5 : 100",
+        "cavalry_max": "FUN_00409fd8 @ 0x409fd8 : max(0,(level-20)*5), capped at 100",
+        "clamp": "FUN_00440f23c @ 0x40f23c and FUN_0041b1bf @ 0x41b1bf clamp cur<=max"
+      }
+    },
+    "battle_side": {
+      "player_base": "0x4a8a60",
+      "enemy_base": "0x4b03a0",
+      "note": "the two static battle-side structs; `local_1c`/`local_14` in FUN_0044d450",
+      "fields": {
+        "0x40": "pointer to the owning side",
+        "0x44": "pointer to the general battle-unit sprite",
+        "0x58": "int  total troops alive",
+        "0x5c": "int  copy of total troops",
+        "0x68": "int  approach / formation mode (1..4)",
+        "0x70": "int  attack value (hit-chance numerator, scale 300)",
+        "0x74": "int  general attack bonus (EXEC 41..43)",
+        "0x84": "uint skill-effect flags (see side_skill_flags)",
+        "0x88": "int  regen amount / cost modifier",
+        "0x8c": "int  regen accumulator",
+        "0x90": "int  stamina-gain tier"
+      },
+      "side_skill_flags": {
+        "0x001": "HP auto-regeneration enabled (EXEC 35..37)",
+        "0x002": "MP auto-regeneration enabled (EXEC 38..40)",
+        "0x004": "ambush - enemy cannot retreat (EXEC 7 uses 0x400 elsewhere; EXEC 44 uses 0x4)",
+        "0x008": "the general may retreat (詐敗, EXEC 45)",
+        "0x010": "soldiers protect the general (EXEC 46)",
+        "0x020": "stamina-gain modifier active, tier in +0x90 (EXEC 50..52, 65..67)",
+        "0x040": "the general may retreat at any time (金蟬脫殼, EXEC 56)",
+        "0x080": "skill stamina-cost modifier active, value in +0x88 (EXEC 61..63)",
+        "0x100": "the enemy general cannot use WISE skills (封武將技, EXEC 64)",
+        "0x200": "general attack bonus active, value in +0x74 (EXEC 41..43)",
+        "0x400": "the enemy general has been persuaded (勸降, EXEC 33)",
+        "0x1000": "fatigue flag (on the UNIT, not the side): unit+0x34 bit12",
+        "0x2000": "experience-bonus flag (on the UNIT, not the side): unit+0x34 bit13"
+      }
+    },
+    "battle_unit": {
+      "note": "unit record, 0x48 bytes, lives at side+0x1c + index*0x48; this is `param_2`/`param_3` of FUN_0044d450",
+      "fields": {
+        "0x00": "pointer to the general record",
+        "0x04": "uint  unit flags (2 = in formation, 5/6 = other states)",
+        "0x0c": "int   deployment style index (0..6) -> 1<<style = formation bitmask",
+        "0x10": "int   rank flag: 0 = 後列 (rear), non-zero = 前列 (front)",
+        "0x14": "int   current 步兵數 (copy of gen+0x44)",
+        "0x18": "int   current 騎兵數 (copy of gen+0x48)",
+        "0x1c": "int   max HP  (copy of gen+0x10)",
+        "0x20": "int   max MP  (copy of gen+0x14)",
+        "0x24": "int   cur HP  (copy of gen+0x12)",
+        "0x28": "int   cur MP  (copy of gen+0x16)",
+        "0x2c": "int   士氣 morale (copy of gen+0x38)",
+        "0x34": "uint  flags: bit12 0x1000 = fatigue applied, bit13 0x2000 = exp bonus active",
+        "0x38": "int   fatigue counter",
+        "0x3c": "int   experience bonus",
+        "0x40": "int   the WISE skill id this unit will use",
+        "0x44": "pointer to the general record"
+      }
+    },
+    "city": {
+      "note": "city record; 64 slots of 0xAA bytes in DAT_004a6170 (FUN_00405080 @ 0x405080, allocation 0x2A80)",
+      "fields": {
+        "0x00": "int   node-in-use flag, initialised to 1 (FUN_00405080)",
+        "0x04": "char*  name  (INI \"NAME\")",
+        "0x10": "pointer to the OWNING FACTION  (set by FUN_00405678; the city king is faction+0x0c)",
+        "0x14": "pointer to the 太守 (major) general - FUN_0040580f; at load time this slot temporarily holds the city number, which is used to build the \"CITY%02d\\MAJOR\" / \"CITY%02d\\WISE\" section names",
+        "0x18": "pointer to the 軍師 (wise/adviser) general - FUN_00405881",
+        "0x24": "head of the general roster (next general at +0xe3)",
+        "0x28": "int   initialised to 0 (FUN_00405080)",
+        "0x30": "int   number of generals whose class (+0x91) is NOT 1  (FUN_00405989 -> FUN_00405540(city,1))",
+        "0x34": "int   number of generals whose class (+0x91) is NOT 2  (FUN_00405989 -> FUN_00405540(city,2)); the low 16 bits are read as a signed short in some places",
+        "0x38": "int   strategic value of the city: the sum of the neighbour scores from FUN_004017e1 (0..3 per neighbour, +3 when the neighbour belongs to the player)",
+        "0x3c": "int   second AI evaluation value (FUN_00401864)",
+        "0x44": "short  city level = maximum number of generals",
+        "0x46..0x66": "int*  9 neighbour-city pointers (path graph); appended by FUN_00405939, read by FUN_004054b9, built from the [PATHnnn] sections by FUN_0042df10 -> FUN_00422cce",
+        "0x6a": "short  autonomy mode (0 = off)",
+        "0x6c": "short  RATE (INI \"Rate\"; 1..5, forced to 3 when outside that range)",
+        "0x6e": "short  map x (INI \"POS\", first number)",
+        "0x70": "short  map y (INI \"POS\", second number)",
+        "0x72": "short  map x - 0x18",
+        "0x74": "short  map y - 0x18",
+        "0x76": "short  map x + 0x18",
+        "0x78": "short  map y + 0x10",
+        "0x7a": "short  flag x (INI \"FLAGPOS\")",
+        "0x7c": "short  flag y (INI \"FLAGPOS\")",
+        "0x82": "int   max population / recruitment ceiling (= pop/0x9C4 + 0x6E = pop/2500 + 110, capped 600)",
+        "0x86": "int   預備兵 reserve troops (0 at load time, capped at +0x82)",
+        "0x8a": "int   人口 population (INI \"POPULATION\"; drives the monthly money formula)",
+        "0x8e": "int   防禦力 defence (INI \"DEFENSE\")",
+        "0x92": "int   金錢 money (INI \"MONEY\")",
+        "0x96": "int   city index (FUN_00405080)",
+        "0x9a": "int   population growth timer",
+        "0x9e": "int   FLAGS (INI \"FLAGS\") - see city_flags",
+        "0xa2": "pointer to the next city in the faction list",
+        "0xa6": "pointer to the next city in the global city list (also the free-list link used by FUN_004051eb)"
+      },
+      "city_flags": {
+        "1": "the city is skipped by the city lists (FUN_00405479 tests \"== 1\"; FUN_004058b6 tests the bit)",
+        "2": " undeveloped / unfounded city slot (\"空城\"). In the shipped TIMES*.INI the 12 slots per scenario with FLAGS=2 have no owner, POPULATION=0, MONEY=0, DEFENSE=100. They are excluded from the monthly money income, from the population / defence growth and from the per-city growth timer; they are drawn with the MENU\\S02B map icon; battle messages omit the 城 suffix; and the AI faction turn staffs them with generals taken from their neighbours (FUN_0040c34d).",
+        "4": "a developed city - owned by the player OR by an AI faction. The player faction's cities are exactly the cities with FLAGS & 4 (FUN_00409c1d(playerFaction, 4) in FUN_00423973 @ 0x423973)."
+      },
+      "helpers": {
+        "is_undeveloped_city": "FUN_00405499 @ 0x405499 : city+0x9e == 2  (this is NOT \"player city\" - see city_flags)",
+        "is_skipped_city": "FUN_00405479 @ 0x405479 : city+0x9e == 1",
+        "recount_generals": "FUN_00405989 @ 0x405989 : writes +0x30 and +0x34 via FUN_00405540",
+        "count_generals": "FUN_00405540 @ 0x405540 : mask 1 = count of class!=1, mask 2 = count of class!=2, mask 0x10 = current infantry of class!=1, mask 0x100 = max infantry of class!=1, mask 0x80 = current HP of class==1",
+        "set_autonomy": "FUN_0040589e @ 0x40589e : writes +0x6a",
+        "set_owner": "FUN_00405678 @ 0x405678 : city+0x10 = faction, moves the city between faction city lists",
+        "set_major": "FUN_0040580f @ 0x40580f : city+0x14 = major general",
+        "set_wise": "FUN_00405881 @ 0x405881 : city+0x18 = adviser general",
+        "get_neighbour": "FUN_004054b9 @ 0x4054b9 : returns the n-th neighbour, skipping neighbours with FLAGS==1"
+      }
+    },
+    "faction": {
+      "note": "faction (勢力) record; the array DAT_004a6190 holds 32 records of 0x34A bytes (FUN_004091c0 @ 0x4091c0, allocation 0x6940)",
+      "fields": {
+        "0x00": "char*  faction name (INI [KINGnn] \"NAME\"); matched by FUN_004093f1, resolved to a general by FUN_0042deb1",
+        "0x0c": "pointer to the faction king (君主) general",
+        "0x24": "int   FLAGNUM (INI [KINGnn] \"FLAGNUM\")",
+        "0x28": "int   AI turn timer; FUN_0041aec6 decrements it and runs FUN_0040d751 when it drops below 1, then adds 0x78 (120)",
+        "0x30": "int   Type (INI [KINGnn] \"Type\", default 2) - selects the AI policy record at DAT_00481070 + Type*0x40",
+        "0x338": "pointer to the first city of the faction (the next city is at city+0xa2)",
+        "0x340": "short  SELECT (INI [KINGnn] \"Select\")",
+        "0x346": "pointer to the next faction (the 32 records are pre-linked into a list)"
+      },
+      "helpers": {
+        "is_king": "FUN_0040975e @ 0x40975e : gen == faction(gen->owner)->king",
+        "by_id": "FUN_0040945b @ 0x40945b : id < 0x20 -> faction record",
+        "by_name": "FUN_004093f1 @ 0x4093f1 : faction name lookup",
+        "index": "FUN_00409430 @ 0x409430 : (faction - DAT_004a6190) / 0x34A"
+      }
+    }
+  },
+  "skill_pipeline": {
+    "slot_selection": {
+      "fn": "FUN_004040f3",
+      "addr": "0x4040f3",
+      "called_from": "FUN_004042ed @ 0x4042ed (side + 0x458 = chosen skill id)",
+      "pseudocode": [
+        "int w[8];",
+        "for (int i = 0; i < 8; i++) {",
+        "    int id = general[0x5C + i];          // 8 WISE slot bytes",
+        "    if (id == 0) { w[i] = 0; continue; }",
+        "    if (ACTIVE(id) == 1 && general.infantry + general.cavalry == 0) w[i] = 0;",
+        "    else w[i] = LEVEL(id);              // 120..490",
+        "}",
+        "int max = max(w[0..7]);",
+        "for (int i = 0; i < 8; i++) if (w[i] < (max/100)*100) w[i] = 0;   // tier filter",
+        "int slot = FUN_00468740(w, 8);        // weighted pick, weight = LEVEL",
+        "if (slot == -1 || general[0x5C + slot] == 0) {",
+        "    // fallback: re-pick without the tier filter",
+        "    for (int i = 0; i < 8; i++) w[i] = (general[0x5C+i]) ? LEVEL(general[0x5C+i]) : 0;",
+        "    slot = FUN_00468740(w, 8);",
+        "}",
+        "general[0x64] = (byte)slot;           // selected slot",
+        "side[0x458]  = FUN_00406ae7(general); // selected skill id"
+      ],
+      "notes": [
+        "ACTIVE == 1 is the only ACTIVE value with an engine effect: the skill is unusable when the general has no soldiers (gen+0x44 + gen+0x48 == 0).",
+        "ACTIVE values 2 / 4 / 8 are stored and displayed but are never read by the selection code.",
+        "The tier filter keeps only skills whose LEVEL is at least floor(maxLEVEL/100)*100, so a general with a level-490 skill can only use level-400..490 skills."
+      ]
+    },
+    "contest": {
+      "fn": "FUN_0044d3e0",
+      "addr": "0x44d3e0",
+      "pseudocode": [
+        "int a = ATTRIB(ownSkillId);      // FUN_0040a571",
+        "int b = ATTRIB(enemySkillId);",
+        "bool contested = (a == 1 && ownSkillId == enemySkillId)",
+        "              || (a == 3 && b == 3)",
+        "              || (a == 2 || b == 2);",
+        "if (!contested) return 1;                       // effect applies",
+        "return (enemyGeneral.INT < ownGeneral.INT) ? 1 : 0;   // higher 智力 wins, ties lose"
+      ],
+      "attrib_values": {
+        "0": "never contested",
+        "1": "contested only when BOTH sides use the SAME skill id (後選出陣 / 勸降)",
+        "2": "always contested (化解計策)",
+        "3": "contested only when BOTH sides have ATTRIB 3 (包圍/偷襲/逼近)"
+      },
+      "notes": [
+        "A lost contest prints \"策略失敗!!\" from 0x491bb8 and the effect is skipped entirely.",
+        "FUN_00449fcd additionally cancels the PLAYER's skill when the enemy picked EXECUTE 34 (後選出陣) and wins that contest."
+      ]
+    },
+    "dispatcher": {
+      "fn": "FUN_0044d450",
+      "addr": "0x44d450",
+      "called_from": "FUN_0043a1c4 @ 0x43a1c4, once per side, at battle start",
+      "pseudocode": [
+        "int ownSkill = unit->skillId;      // unit+0x40",
+        "if (!FUN_0044d3e0(ownSkill, enemyUnit->skillId, unit->general, enemyUnit->general)) {",
+        "    Print(0x491bb8, \"策略失敗!!\");   // contest lost",
+        "    return;",
+        "}",
+        "if (sideIndex == 0) { own = &DAT_004a8a60; foe = &DAT_004b03a0;",
+        "                     ownGen = DAT_004a664c; foeGen = DAT_004a6650; }",
+        "else               { own = &DAT_004b03a0; foe = &DAT_004a8a60;",
+        "                     ownGen = DAT_004a6650; foeGen = DAT_004a664c; }",
+        "switch (EXECUTE(ownSkill) - 1) { ... 67 cases ... }"
+      ],
+      "side_effect_consumers": {
+        "0x001 HP regen": "FUN_0043e847 @ 0x43e847 (regen threshold 6000, +1 HP)",
+        "0x002 MP regen": "FUN_0043e847 @ 0x43e847",
+        "0x004 ambush block": "battle retreat logic",
+        "0x008 can retreat": "battle retreat logic",
+        "0x010 protect general": "battle targeting logic",
+        "0x020 stamina tier (+0x90)": "FUN_0043e72e @ 0x43e72e -> x130/x150/x200 for tiers 1/2/3, x50/x66/x75 for -1/-2/-3",
+        "0x040 retreat anytime": "battle retreat logic",
+        "0x080 skill cost (+0x88)": "skill stamina cost calculation",
+        "0x100 skill seal": "FUN_00443b556-style check on the enemy side flags",
+        "0x200 general attack bonus (+0x74)": "FUN_0043d4cb @ 0x43d4cb (hit chance numerator)",
+        "0x400 persuaded": "general switches faction"
+      }
+    }
+  },
+  "skills": [
+    {
+      "id": 1,
+      "name": "鼓舞士氣",
+      "name_big5_hex": "b9aabb52a468aef0",
+      "execute": 4,
+      "level": 120,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 1,
+      "category": "own_morale",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownGen.morale += 15;                 // gen+0x38\nif (ownGen.morale > 100) ownGen.morale = 100;\nPrint(MSG, 15);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 3,
+        "case_hex": "0x3"
+      },
+      "constants": [
+        {
+          "hex": "0xf",
+          "dec": 15,
+          "what": "morale points added"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "morale cap"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491658",
+          "text": "我方士氣上昇%d點",
+          "arg": "15"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "降敵士氣",
+      "name_big5_hex": "adb0bcc4a468aef0",
+      "execute": 1,
+      "level": 120,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 4,
+      "category": "enemy_morale",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeGen.morale -= 15;                 // gen+0x38\nif (foeGen.morale < 0) foeGen.morale = 0;\nPrint(MSG, 15);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 0,
+        "case_hex": "0x0"
+      },
+      "constants": [
+        {
+          "hex": "0xf",
+          "dec": 15,
+          "what": "morale points removed"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x49161c",
+          "text": "敵方士氣下降%d點",
+          "arg": "15"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "後選出陣",
+      "name_big5_hex": "abe1bfefa558b07d",
+      "execute": 34,
+      "level": 130,
+      "wise_level": 0,
+      "attrib": 1,
+      "active": 8,
+      "category": "message_only",
+      "target": "none",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "Print(0x491900,\"成功\");      // no state change at all",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 33,
+        "case_hex": "0x21"
+      },
+      "constants": [],
+      "messages": [
+        {
+          "va": "0x491900",
+          "text": "成功",
+          "arg": null
+        }
+      ],
+      "note": "\"後選出陣\" is additionally handled outside the dispatcher: FUN_00449900/FUN_00449fcd cancel the PLAYER's skill when the enemy also picked EXECUTE 34 and wins the contest.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "擾亂敵將",
+      "name_big5_hex": "c25ab6c3bcc4b14e",
+      "execute": 9,
+      "level": 140,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 8,
+      "category": "enemy_fatigue",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeUnit.flags |= 0x1000;                 // unit+0x34\nfoeUnit.fatigue += 1;                   // unit+0x38\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 8,
+        "case_hex": "0x8"
+      },
+      "constants": [
+        {
+          "hex": "0x1000",
+          "dec": 4096,
+          "what": "unit flag: fatigue applied"
+        },
+        {
+          "hex": "0x1",
+          "dec": 1,
+          "what": "fatigue added"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4916b8",
+          "text": "敵將疲勞度增加",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "減少疲勞",
+      "name_big5_hex": "b4eea4d6af68b3d2",
+      "execute": 12,
+      "level": 140,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_fatigue",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "unit.flags |= 0x1000;                    // unit+0x34\nunit.fatigue += (-1);                    // unit+0x38\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 11,
+        "case_hex": "0xb"
+      },
+      "constants": [
+        {
+          "hex": "0x1000",
+          "dec": 4096,
+          "what": "unit flag: fatigue applied"
+        },
+        {
+          "hex": "0x-1",
+          "dec": -1,
+          "what": "fatigue added (negative)"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4916e8",
+          "text": "我方疲勞度減少",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "離間計",
+      "name_big5_hex": "c2f7b6a1ad70",
+      "execute": 30,
+      "level": 160,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 8,
+      "category": "enemy_loyalty",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeGen.loyalty += (-8);                   // gen+0x3c\nif (foeGen.loyalty < 0) foeGen.loyalty = 0;\nPrint(MSG, 8);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 29,
+        "case_hex": "0x1d"
+      },
+      "constants": [
+        {
+          "hex": "0x8",
+          "dec": 8,
+          "what": "loyalty points removed"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491874",
+          "text": "敵將忠誠度降低%d",
+          "arg": "8"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "減緩集氣",
+      "name_big5_hex": "b4eebd77b6b0aef0",
+      "execute": 65,
+      "level": 160,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 8,
+      "category": "enemy_stamina_gain",
+      "target": "enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeSide.flags |= 0x20;                   // side+0x84 bit5 = stamina-gain modifier\nfoeSide.staminaTier += (-1);             // side+0x90\nPrint(MSG, 30);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 64,
+        "case_hex": "0x40"
+      },
+      "constants": [
+        {
+          "hex": "0x20",
+          "dec": 32,
+          "what": "side flag bit5"
+        },
+        {
+          "hex": "0x-1",
+          "dec": -1,
+          "what": "stamina tier decrement"
+        },
+        {
+          "hex": "0x1e",
+          "dec": 30,
+          "what": "%% printed in the message"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491b7c",
+          "text": "敵將集氣減慢%d%%",
+          "arg": "30"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "保留氣力",
+      "name_big5_hex": "ab4faf64aef0a44f",
+      "execute": 61,
+      "level": 160,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_skill_cost",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x80;                   // side+0x84 bit7 = MP-cost modifier\nownSide.costModifier = 66;               // side+0x88\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 60,
+        "case_hex": "0x3c"
+      },
+      "constants": [
+        {
+          "hex": "0x80",
+          "dec": 128,
+          "what": "side flag bit7"
+        },
+        {
+          "hex": "0x42",
+          "dec": 66,
+          "what": "skill cost modifier value"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491b14",
+          "text": "施武將技所需氣力減少",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "快速集氣",
+      "name_big5_hex": "a7d6b374b6b0aef0",
+      "execute": 50,
+      "level": 160,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_stamina_gain",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x20;                   // side+0x84 bit5 = stamina-gain modifier\nownSide.staminaTier += 1;               // side+0x90\nPrint(MSG, 30);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 49,
+        "case_hex": "0x31"
+      },
+      "constants": [
+        {
+          "hex": "0x20",
+          "dec": 32,
+          "what": "side flag bit5"
+        },
+        {
+          "hex": "0x1",
+          "dec": 1,
+          "what": "stamina tier increment"
+        },
+        {
+          "hex": "0x1e",
+          "dec": 30,
+          "what": "%% printed in the message"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491a44",
+          "text": "武將集氣增快%d%%",
+          "arg": "30"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "詐敗",
+      "name_big5_hex": "b642b1d1",
+      "execute": 45,
+      "level": 170,
+      "wise_level": 0,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_retreat",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x8;                       // side+0x84 bit3 = may retreat (詐敗)\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 44,
+        "case_hex": "0x2c"
+      },
+      "constants": [
+        {
+          "hex": "0x8",
+          "dec": 8,
+          "what": "side flag bit3: can retreat"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4919e8",
+          "text": "武將可以後退",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "恢復體力",
+      "name_big5_hex": "abecb45fc5e9a44f",
+      "execute": 35,
+      "level": 170,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_hp_regen",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x1;                    // side+0x84 bit0 = HP auto-regen\nownSide.regenAmount = 40;                // side+0x88\nownSide.regenAccum  = 0;                 // side+0x8c\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 34,
+        "case_hex": "0x22"
+      },
+      "constants": [
+        {
+          "hex": "0x1",
+          "dec": 1,
+          "what": "side flag bit0: HP regen"
+        },
+        {
+          "hex": "0x28",
+          "dec": 40,
+          "what": "HP points per regen tick"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491908",
+          "text": "武將體力自動恢復",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "恢復技力",
+      "name_big5_hex": "abecb45fa7dea44f",
+      "execute": 38,
+      "level": 180,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_mp_regen",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x2;                    // side+0x84 bit1 = MP auto-regen\nownSide.regenAmount = 30;                // side+0x88\nownSide.regenAccum  = 0;                 // side+0x8c\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 37,
+        "case_hex": "0x25"
+      },
+      "constants": [
+        {
+          "hex": "0x2",
+          "dec": 2,
+          "what": "side flag bit1: MP regen"
+        },
+        {
+          "hex": "0x1e",
+          "dec": 30,
+          "what": "MP points per regen tick"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491944",
+          "text": "武將技力自動恢復",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "增加技力",
+      "name_big5_hex": "bc57a55ba7dea44f",
+      "execute": 18,
+      "level": 180,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_mp",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "int d = (ownGen.maxMP * 25) / 100;        // gen+0x14\nownGen.maxMP  += d;                       // gen+0x14\nownGen.curMP  += d;                       // gen+0x16\nif (ownGen.maxMP < ownGen.curMP) ownGen.curMP = ownGen.maxMP;\nPrint(MSG, d);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 17,
+        "case_hex": "0x11"
+      },
+      "constants": [
+        {
+          "hex": "0x19",
+          "dec": 25,
+          "what": "percent of max MP"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "percent divisor"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491754",
+          "text": "武將技力增加%d點",
+          "arg": "d"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "增加體力",
+      "name_big5_hex": "bc57a55bc5e9a44f",
+      "execute": 15,
+      "level": 180,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_hp",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "int d = (ownGen.maxHP * 20) / 100;        // gen+0x10\nownGen.maxHP  += d;                       // gen+0x10\nownGen.curHP  += d;                       // gen+0x12\nif (ownGen.maxHP < ownGen.curHP) ownGen.curHP = ownGen.maxHP;\nPrint(MSG, d);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 14,
+        "case_hex": "0xe"
+      },
+      "constants": [
+        {
+          "hex": "0x14",
+          "dec": 20,
+          "what": "percent of max HP"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "percent divisor"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491718",
+          "text": "武將體力增加%d點",
+          "arg": "d"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "混亂敵軍",
+      "name_big5_hex": "b256b6c3bcc4ad78",
+      "execute": 27,
+      "level": 190,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 4,
+      "category": "both_attack_value",
+      "target": "own + enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.attack += 5;                     // side+0x70\nfoeSide.attack -= 5;                     // side+0x70\nPrint(MSG, 5, 5);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 26,
+        "case_hex": "0x1a"
+      },
+      "constants": [
+        {
+          "hex": "0x5",
+          "dec": 5,
+          "what": "attack value shifted own+ / enemy-"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491820",
+          "text": "敵方攻擊力降%2d  禦力降%d",
+          "arg": "5, 5"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "強化士兵",
+      "name_big5_hex": "b16aa4c6a468a74c",
+      "execute": 24,
+      "level": 190,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 4,
+      "category": "enemy_attack_value",
+      "target": "enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeSide.attack += (-10);                   // side+0x70\nPrint(MSG, 10);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 23,
+        "case_hex": "0x17"
+      },
+      "constants": [
+        {
+          "hex": "0xa",
+          "dec": 10,
+          "what": "attack value removed from the ENEMY side"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4917d8",
+          "text": "我方士兵防禦力上昇%d",
+          "arg": "10"
+        }
+      ],
+      "note": "MISMATCH: the message says \"our soldiers defence up\" but the code subtracts from the ENEMY side attack value (side+0x70).",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "增強攻擊",
+      "name_big5_hex": "bc57b16aa7f0c0bb",
+      "execute": 21,
+      "level": 190,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 1,
+      "category": "own_attack_value",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.attack += 10;                     // side+0x70\nPrint(MSG, 10);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 20,
+        "case_hex": "0x14"
+      },
+      "constants": [
+        {
+          "hex": "0xa",
+          "dec": 10,
+          "what": "attack value added (hit-chance numerator, scale 300)"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491790",
+          "text": "我方士兵攻擊力上昇%d",
+          "arg": "10"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 18,
+      "name": "鼓舞士氣",
+      "name_big5_hex": "b9aabb52a468aef0",
+      "execute": 5,
+      "level": 200,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 1,
+      "category": "own_morale",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownGen.morale += 25;\nif (ownGen.morale > 100) ownGen.morale = 100;\nPrint(MSG, 25);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 4,
+        "case_hex": "0x4"
+      },
+      "constants": [
+        {
+          "hex": "0x19",
+          "dec": 25,
+          "what": "morale points added"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "morale cap"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x49166c",
+          "text": "我方士氣上昇%d點",
+          "arg": "25"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 19,
+      "name": "降敵士氣",
+      "name_big5_hex": "adb0bcc4a468aef0",
+      "execute": 2,
+      "level": 200,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 4,
+      "category": "enemy_morale",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeGen.morale -= 25;                 // gen+0x38\nif (foeGen.morale < 0) foeGen.morale = 0;\nPrint(MSG, 25);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 1,
+        "case_hex": "0x1"
+      },
+      "constants": [
+        {
+          "hex": "0x19",
+          "dec": 25,
+          "what": "morale points removed"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491630",
+          "text": "敵方士氣下降%d點",
+          "arg": "25"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 20,
+      "name": "喝阻敵軍",
+      "name_big5_hex": "b3dcaafdbcc4ad78",
+      "execute": 58,
+      "level": 210,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 4,
+      "category": "enemy_troop_rout",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "int inf = (foeGen.infantry  * 10) / 100;  // gen+0x44\nint cav = (foeGen.cavalry  * 10) / 100;  // gen+0x48\nfoeGen.infantry -= inf;                 // gen+0x44\nfoeGen.cavalry -= cav;                  // gen+0x48\nif (foeGen.infantry < 0) foeGen.infantry = 0;\nif (foeGen.cavalry  < 0) foeGen.cavalry  = 0;\nPrint(MSG, inf + cav);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 57,
+        "case_hex": "0x39"
+      },
+      "constants": [
+        {
+          "hex": "0xa",
+          "dec": 10,
+          "what": "percent of the enemy troop count that deserts"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491ad8",
+          "text": "敵方士兵逃走%d人",
+          "arg": "inf + cav"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 21,
+      "name": "增加經驗",
+      "name_big5_hex": "bc57a55bb867c5e7",
+      "execute": 53,
+      "level": 220,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_experience",
+      "target": "own unit",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "unit.flags |= 0x2000;                    // unit+0x34 bit13 = exp bonus active\nunit.expBonus = 30;                      // unit+0x3c\nPrint(MSG, 30);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 52,
+        "case_hex": "0x34"
+      },
+      "constants": [
+        {
+          "hex": "0x2000",
+          "dec": 8192,
+          "what": "unit flag bit13: experience bonus"
+        },
+        {
+          "hex": "0x1e",
+          "dec": 30,
+          "what": "experience bonus percent"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491a80",
+          "text": "經驗值增加%d%%",
+          "arg": "30"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 22,
+      "name": "強化武將",
+      "name_big5_hex": "b16aa4c6aa5ab14e",
+      "execute": 41,
+      "level": 230,
+      "wise_level": 1,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_general_attack",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x200;                  // side+0x84 bit9 = general attack bonus\nownSide.generalAttackBonus = 10;         // side+0x74\nPrint(MSG, 10);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 40,
+        "case_hex": "0x28"
+      },
+      "constants": [
+        {
+          "hex": "0x200",
+          "dec": 512,
+          "what": "side flag bit9"
+        },
+        {
+          "hex": "0xa",
+          "dec": 10,
+          "what": "hit-chance numerator bonus"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491980",
+          "text": "武將攻擊力上昇%d",
+          "arg": "10"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 23,
+      "name": "逼近敵軍",
+      "name_big5_hex": "b947aaf1bcc4ad78",
+      "execute": 49,
+      "level": 230,
+      "wise_level": 0,
+      "attrib": 3,
+      "active": 1,
+      "category": "own_formation",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.approach = 1;                       // side+0x68\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 48,
+        "case_hex": "0x30"
+      },
+      "constants": [
+        {
+          "hex": "0x1",
+          "dec": 1,
+          "what": "own approach mode (close in)"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491a30",
+          "text": "我方逼近敵方成功",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 24,
+      "name": "化解計策",
+      "name_big5_hex": "a4c6b8d1ad70b5a6",
+      "execute": 57,
+      "level": 230,
+      "wise_level": 0,
+      "attrib": 2,
+      "active": 2,
+      "category": "message_only",
+      "target": "none",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "Print(0x491ac4,\"化解敵方軍師策略\");   // no state change at all",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 56,
+        "case_hex": "0x38"
+      },
+      "constants": [],
+      "messages": [
+        {
+          "va": "0x491ac4",
+          "text": "化解敵方軍師策略",
+          "arg": null
+        }
+      ],
+      "note": "\"化解計策\" is message-only in the dispatcher; the real counter-action is the ATTRIB=2 contest handled by FUN_0044d3e0.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 25,
+      "name": "擾亂敵將",
+      "name_big5_hex": "c25ab6c3bcc4b14e",
+      "execute": 10,
+      "level": 240,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 8,
+      "category": "enemy_fatigue",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeUnit.flags |= 0x1000;                 // unit+0x34\nfoeUnit.fatigue += 2;                   // unit+0x38\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 9,
+        "case_hex": "0x9"
+      },
+      "constants": [
+        {
+          "hex": "0x1000",
+          "dec": 4096,
+          "what": "unit flag: fatigue applied"
+        },
+        {
+          "hex": "0x2",
+          "dec": 2,
+          "what": "fatigue added"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4916c8",
+          "text": "敵將疲勞度增加",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 26,
+      "name": "包圍敵軍",
+      "name_big5_hex": "a55db3f2bcc4ad78",
+      "execute": 47,
+      "level": 240,
+      "wise_level": 0,
+      "attrib": 3,
+      "active": 1,
+      "category": "own_formation",
+      "target": "both sides",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.approach = 3;                       // side+0x68\nfoeSide.approach = 2;                       // side+0x68\nunit.rank = 2;                              // unit+0x10 != 0 -> 前列 (front)\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 46,
+        "case_hex": "0x2e"
+      },
+      "constants": [
+        {
+          "hex": "0x3",
+          "dec": 3,
+          "what": "own approach mode"
+        },
+        {
+          "hex": "0x2",
+          "dec": 2,
+          "what": "enemy approach mode"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491a0c",
+          "text": "我方包圍敵方",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 27,
+      "name": "減少疲勞",
+      "name_big5_hex": "b4eea4d6af68b3d2",
+      "execute": 13,
+      "level": 240,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_fatigue",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "unit.flags |= 0x1000;                    // unit+0x34\nunit.fatigue += (-2);                    // unit+0x38\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 12,
+        "case_hex": "0xc"
+      },
+      "constants": [
+        {
+          "hex": "0x1000",
+          "dec": 4096,
+          "what": "unit flag: fatigue applied"
+        },
+        {
+          "hex": "0x-2",
+          "dec": -2,
+          "what": "fatigue added (negative)"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4916f8",
+          "text": "我方疲勞度減少",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 28,
+      "name": "亂陣",
+      "name_big5_hex": "b6c3b07d",
+      "execute": 7,
+      "level": 250,
+      "wise_level": 0,
+      "attrib": 0,
+      "active": 4,
+      "category": "formation",
+      "target": "enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeSide.formation = FUN_00429dd8(0x400);   // -> 10  (\"特殊陣型\")\nFUN_0043a0f6(sideIndex ^ 1, foeSide.formation);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 6,
+        "case_hex": "0x6"
+      },
+      "constants": [
+        {
+          "hex": "0x400",
+          "dec": 1024,
+          "what": "formation bitmask -> index 10 = 特殊陣型"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491694",
+          "text": "敵方陣型潰散",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 29,
+      "name": "太公陣",
+      "name_big5_hex": "a4d3a4bdb07d",
+      "execute": 8,
+      "level": 250,
+      "wise_level": 0,
+      "attrib": 0,
+      "active": 1,
+      "category": "formation",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.formation = FUN_00429dd8(0x200);   // -> 9   (\"亂    陣\")\nFUN_0043a0f6(sideIndex, ownSide.formation);\nunit.rank = 0;                              // unit+0x10 = 0 -> 後列",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 7,
+        "case_hex": "0x7"
+      },
+      "constants": [
+        {
+          "hex": "0x200",
+          "dec": 512,
+          "what": "formation bitmask -> index 9 = 亂陣"
+        },
+        {
+          "hex": "0x0",
+          "dec": 0,
+          "what": "unit+0x10 rank flag: 0 = 後列 (rear)"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4916a4",
+          "text": "我方使用太公陣型",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 30,
+      "name": "偷襲敵軍",
+      "name_big5_hex": "b0bdc5a7bcc4ad78",
+      "execute": 48,
+      "level": 250,
+      "wise_level": 0,
+      "attrib": 3,
+      "active": 1,
+      "category": "enemy_formation",
+      "target": "enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeSide.approach = 4;                       // side+0x68\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 47,
+        "case_hex": "0x2f"
+      },
+      "constants": [
+        {
+          "hex": "0x4",
+          "dec": 4,
+          "what": "enemy approach mode (sneak attack)"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491a1c",
+          "text": "我方偷襲敵方成功",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 31,
+      "name": "保護主將",
+      "name_big5_hex": "ab4fc540a544b14e",
+      "execute": 46,
+      "level": 250,
+      "wise_level": 0,
+      "attrib": 0,
+      "active": 1,
+      "category": "own_protect",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x10;                      // side+0x84 bit4 = soldiers protect the general\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 45,
+        "case_hex": "0x2d"
+      },
+      "constants": [
+        {
+          "hex": "0x10",
+          "dec": 16,
+          "what": "side flag bit4: protect general"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4919f8",
+          "text": "士兵可以保護主將",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 32,
+      "name": "勸降",
+      "name_big5_hex": "c455adb0",
+      "execute": 33,
+      "level": 260,
+      "wise_level": 0,
+      "attrib": 1,
+      "active": 8,
+      "category": "persuade",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "// --- outer gate, all in FUN_0044d450 case 0x20 ---\nif (FUN_0040975e(foeGen) != 0) { Print(0x4918b0,\"策略失敗!!\"); break; }  // target is own king\nif (Roll(3) != 0)          { Print(0x4918bc,\"策略失敗!!\"); break; }        // 1/3 chance to even try\nif (foeGen.loyalty >= 91 || foeGen.constancy >= 6)\n                            { Print(0x4918c8,\"策略失敗!!\"); break; }\nif (foeGen.constancy >= 4 && Roll(2) == 0)\n                            { Print(0x4918d4,\"策略失敗!!\"); break; }\n\n// --- FUN_00404344(actingFaction, foeGen) ---\nif (FUN_00404344(ownGen.owner /*faction*/, foeGen) == 1) {\n    foeSide.flags |= 0x400;                  // side+0x84  -> \"persuaded\"\n    Print(0x4918e0,\"說服敵將投靠我方\");\n} else {\n    Print(0x4918f4,\"策略失敗!!\");\n}",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 32,
+        "case_hex": "0x20"
+      },
+      "constants": [
+        {
+          "hex": "0x3",
+          "dec": 3,
+          "what": "Roll(3) outer gate"
+        },
+        {
+          "hex": "0x2",
+          "dec": 2,
+          "what": "Roll(2) gate for constancy 4..5"
+        },
+        {
+          "hex": "0x5b",
+          "dec": 91,
+          "what": "loyalty ceiling"
+        },
+        {
+          "hex": "0x6",
+          "dec": 6,
+          "what": "constancy ceiling"
+        },
+        {
+          "hex": "0x400",
+          "dec": 1024,
+          "what": "side flag: persuaded"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4918b0",
+          "text": "策略失敗!!",
+          "arg": null
+        },
+        {
+          "va": "0x4918bc",
+          "text": "策略失敗!!",
+          "arg": null
+        },
+        {
+          "va": "0x4918c8",
+          "text": "策略失敗!!",
+          "arg": null
+        },
+        {
+          "va": "0x4918d4",
+          "text": "策略失敗!!",
+          "arg": null
+        },
+        {
+          "va": "0x4918e0",
+          "text": "說服敵將投靠我方",
+          "arg": null
+        },
+        {
+          "va": "0x4918f4",
+          "text": "策略失敗!!",
+          "arg": null
+        }
+      ],
+      "note": "Full resolution of FUN_00404344 is in section 4.5 of the markdown.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 33,
+      "name": "金蟬脫殼",
+      "name_big5_hex": "aaf7c2cdb2e6b4df",
+      "execute": 56,
+      "level": 270,
+      "wise_level": 0,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_retreat",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x40;                      // side+0x84 bit6 = retreat at any time\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 55,
+        "case_hex": "0x37"
+      },
+      "constants": [
+        {
+          "hex": "0x40",
+          "dec": 64,
+          "what": "side flag bit6"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491ab0",
+          "text": "武將可以隨時撤退",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 34,
+      "name": "離間計",
+      "name_big5_hex": "c2f7b6a1ad70",
+      "execute": 31,
+      "level": 270,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 8,
+      "category": "enemy_loyalty",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeGen.loyalty += (-15);                   // gen+0x3c\nif (foeGen.loyalty < 0) foeGen.loyalty = 0;\nPrint(MSG, 15);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 30,
+        "case_hex": "0x1e"
+      },
+      "constants": [
+        {
+          "hex": "0xf",
+          "dec": 15,
+          "what": "loyalty points removed"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491888",
+          "text": "敵將忠誠度降低%d",
+          "arg": "15"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 35,
+      "name": "減緩集氣",
+      "name_big5_hex": "b4eebd77b6b0aef0",
+      "execute": 66,
+      "level": 280,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 8,
+      "category": "enemy_stamina_gain",
+      "target": "enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeSide.flags |= 0x20;                   // side+0x84 bit5 = stamina-gain modifier\nfoeSide.staminaTier += (-2);             // side+0x90\nPrint(MSG, 50);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 65,
+        "case_hex": "0x41"
+      },
+      "constants": [
+        {
+          "hex": "0x20",
+          "dec": 32,
+          "what": "side flag bit5"
+        },
+        {
+          "hex": "0x-2",
+          "dec": -2,
+          "what": "stamina tier decrement"
+        },
+        {
+          "hex": "0x32",
+          "dec": 50,
+          "what": "%% printed in the message"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491b90",
+          "text": "敵將集氣減慢%d%%",
+          "arg": "50"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 36,
+      "name": "保留氣力",
+      "name_big5_hex": "ab4faf64aef0a44f",
+      "execute": 62,
+      "level": 280,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_skill_cost",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x80;                   // side+0x84 bit7 = MP-cost modifier\nownSide.costModifier = 50;               // side+0x88\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 61,
+        "case_hex": "0x3d"
+      },
+      "constants": [
+        {
+          "hex": "0x80",
+          "dec": 128,
+          "what": "side flag bit7"
+        },
+        {
+          "hex": "0x32",
+          "dec": 50,
+          "what": "skill cost modifier value"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491b2c",
+          "text": "施武將技所需氣力減少",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 37,
+      "name": "快速集氣",
+      "name_big5_hex": "a7d6b374b6b0aef0",
+      "execute": 51,
+      "level": 280,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_stamina_gain",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x20;                   // side+0x84 bit5 = stamina-gain modifier\nownSide.staminaTier += 2;               // side+0x90\nPrint(MSG, 50);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 50,
+        "case_hex": "0x32"
+      },
+      "constants": [
+        {
+          "hex": "0x20",
+          "dec": 32,
+          "what": "side flag bit5"
+        },
+        {
+          "hex": "0x2",
+          "dec": 2,
+          "what": "stamina tier increment"
+        },
+        {
+          "hex": "0x32",
+          "dec": 50,
+          "what": "%% printed in the message"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491a58",
+          "text": "武將集氣增快%d%%",
+          "arg": "50"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 38,
+      "name": "鼓舞士氣",
+      "name_big5_hex": "b9aabb52a468aef0",
+      "execute": 6,
+      "level": 300,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 1,
+      "category": "own_morale",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownGen.morale += 40;\nif (ownGen.morale > 100) ownGen.morale = 100;\nPrint(MSG, 40);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 5,
+        "case_hex": "0x5"
+      },
+      "constants": [
+        {
+          "hex": "0x28",
+          "dec": 40,
+          "what": "morale points added"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "morale cap"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491680",
+          "text": "我方士氣上昇%d點",
+          "arg": "40"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 39,
+      "name": "降敵士氣",
+      "name_big5_hex": "adb0bcc4a468aef0",
+      "execute": 3,
+      "level": 300,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 4,
+      "category": "enemy_morale",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeGen.morale -= 40;                 // gen+0x38\nif (foeGen.morale < 0) foeGen.morale = 0;\nPrint(MSG, 40);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 2,
+        "case_hex": "0x2"
+      },
+      "constants": [
+        {
+          "hex": "0x28",
+          "dec": 40,
+          "what": "morale points removed"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491644",
+          "text": "敵方士氣下降%d點",
+          "arg": "40"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 40,
+      "name": "恢復體力",
+      "name_big5_hex": "abecb45fc5e9a44f",
+      "execute": 36,
+      "level": 320,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_hp_regen",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x1;                    // side+0x84 bit0 = HP auto-regen\nownSide.regenAmount = 60;                // side+0x88\nownSide.regenAccum  = 0;                 // side+0x8c\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 35,
+        "case_hex": "0x23"
+      },
+      "constants": [
+        {
+          "hex": "0x1",
+          "dec": 1,
+          "what": "side flag bit0: HP regen"
+        },
+        {
+          "hex": "0x3c",
+          "dec": 60,
+          "what": "HP points per regen tick"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x49191c",
+          "text": "武將體力自動恢復",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 41,
+      "name": "恢復技力",
+      "name_big5_hex": "abecb45fa7dea44f",
+      "execute": 39,
+      "level": 320,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_mp_regen",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x2;                    // side+0x84 bit1 = MP auto-regen\nownSide.regenAmount = 50;                // side+0x88\nownSide.regenAccum  = 0;                 // side+0x8c\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 38,
+        "case_hex": "0x26"
+      },
+      "constants": [
+        {
+          "hex": "0x2",
+          "dec": 2,
+          "what": "side flag bit1: MP regen"
+        },
+        {
+          "hex": "0x32",
+          "dec": 50,
+          "what": "MP points per regen tick"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491958",
+          "text": "武將技力自動恢復",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 42,
+      "name": "增加技力",
+      "name_big5_hex": "bc57a55ba7dea44f",
+      "execute": 19,
+      "level": 340,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_mp",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "int d = (ownGen.maxMP * 40) / 100;        // gen+0x14\nownGen.maxMP  += d;                       // gen+0x14\nownGen.curMP  += d;                       // gen+0x16\nif (ownGen.maxMP < ownGen.curMP) ownGen.curMP = ownGen.maxMP;\nPrint(MSG, d);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 18,
+        "case_hex": "0x12"
+      },
+      "constants": [
+        {
+          "hex": "0x28",
+          "dec": 40,
+          "what": "percent of max MP"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "percent divisor"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491768",
+          "text": "武將技力增加%d點",
+          "arg": "d"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 43,
+      "name": "增加體力",
+      "name_big5_hex": "bc57a55bc5e9a44f",
+      "execute": 16,
+      "level": 340,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_hp",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "int d = (ownGen.maxHP * 35) / 100;        // gen+0x10\nownGen.maxHP  += d;                       // gen+0x10\nownGen.curHP  += d;                       // gen+0x12\nif (ownGen.maxHP < ownGen.curHP) ownGen.curHP = ownGen.maxHP;\nPrint(MSG, d);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 15,
+        "case_hex": "0xf"
+      },
+      "constants": [
+        {
+          "hex": "0x23",
+          "dec": 35,
+          "what": "percent of max HP"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "percent divisor"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x49172c",
+          "text": "武將體力增加%d點",
+          "arg": "d"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 44,
+      "name": "混亂敵軍",
+      "name_big5_hex": "b256b6c3bcc4ad78",
+      "execute": 28,
+      "level": 350,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 4,
+      "category": "both_attack_value",
+      "target": "own + enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.attack += 10;                     // side+0x70\nfoeSide.attack -= 10;                     // side+0x70\nPrint(MSG, 10, 10);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 27,
+        "case_hex": "0x1b"
+      },
+      "constants": [
+        {
+          "hex": "0xa",
+          "dec": 10,
+          "what": "attack value shifted own+ / enemy-"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x49183c",
+          "text": "敵方攻擊力降%2d  禦力降%d",
+          "arg": "10, 10"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 45,
+      "name": "強化士兵",
+      "name_big5_hex": "b16aa4c6a468a74c",
+      "execute": 25,
+      "level": 360,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 4,
+      "category": "enemy_attack_value",
+      "target": "enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeSide.attack += (-20);                   // side+0x70\nPrint(MSG, 20);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 24,
+        "case_hex": "0x18"
+      },
+      "constants": [
+        {
+          "hex": "0x14",
+          "dec": 20,
+          "what": "attack value removed from the ENEMY side"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4917f0",
+          "text": "我方士兵防禦力上昇%d",
+          "arg": "20"
+        }
+      ],
+      "note": "MISMATCH: the message says \"our soldiers defence up\" but the code subtracts from the ENEMY side attack value (side+0x70).",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 46,
+      "name": "增強攻擊",
+      "name_big5_hex": "bc57b16aa7f0c0bb",
+      "execute": 22,
+      "level": 360,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 1,
+      "category": "own_attack_value",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.attack += 20;                     // side+0x70\nPrint(MSG, 20);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 21,
+        "case_hex": "0x15"
+      },
+      "constants": [
+        {
+          "hex": "0x14",
+          "dec": 20,
+          "what": "attack value added (hit-chance numerator, scale 300)"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4917a8",
+          "text": "我方士兵攻擊力上昇%d",
+          "arg": "20"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 47,
+      "name": "增加經驗",
+      "name_big5_hex": "bc57a55bb867c5e7",
+      "execute": 54,
+      "level": 370,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_experience",
+      "target": "own unit",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "unit.flags |= 0x2000;                    // unit+0x34 bit13 = exp bonus active\nunit.expBonus = 50;                      // unit+0x3c\nPrint(MSG, 50);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 53,
+        "case_hex": "0x35"
+      },
+      "constants": [
+        {
+          "hex": "0x2000",
+          "dec": 8192,
+          "what": "unit flag bit13: experience bonus"
+        },
+        {
+          "hex": "0x32",
+          "dec": 50,
+          "what": "experience bonus percent"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491a90",
+          "text": "經驗值增加%d%%",
+          "arg": "50"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 48,
+      "name": "喝阻敵軍",
+      "name_big5_hex": "b3dcaafdbcc4ad78",
+      "execute": 59,
+      "level": 380,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 4,
+      "category": "enemy_troop_rout",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "int inf = (foeGen.infantry  * 15) / 100;  // gen+0x44\nint cav = (foeGen.cavalry  * 15) / 100;  // gen+0x48\nfoeGen.infantry -= inf;                 // gen+0x44\nfoeGen.cavalry -= cav;                  // gen+0x48\nif (foeGen.infantry < 0) foeGen.infantry = 0;\nif (foeGen.cavalry  < 0) foeGen.cavalry  = 0;\nPrint(MSG, inf + cav);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 58,
+        "case_hex": "0x3a"
+      },
+      "constants": [
+        {
+          "hex": "0xf",
+          "dec": 15,
+          "what": "percent of the enemy troop count that deserts"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491aec",
+          "text": "敵方士兵逃走%d人",
+          "arg": "inf + cav"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 49,
+      "name": "強化武將",
+      "name_big5_hex": "b16aa4c6aa5ab14e",
+      "execute": 42,
+      "level": 390,
+      "wise_level": 2,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_general_attack",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x200;                  // side+0x84 bit9 = general attack bonus\nownSide.generalAttackBonus = 15;         // side+0x74\nPrint(MSG, 15);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 41,
+        "case_hex": "0x29"
+      },
+      "constants": [
+        {
+          "hex": "0x200",
+          "dec": 512,
+          "what": "side flag bit9"
+        },
+        {
+          "hex": "0xf",
+          "dec": 15,
+          "what": "hit-chance numerator bonus"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491994",
+          "text": "武將攻擊力上昇%d",
+          "arg": "15"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 50,
+      "name": "減少疲勞",
+      "name_big5_hex": "b4eea4d6af68b3d2",
+      "execute": 14,
+      "level": 400,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_fatigue",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "unit.flags |= 0x1000;                    // unit+0x34\nunit.fatigue += (-3);                    // unit+0x38\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 13,
+        "case_hex": "0xd"
+      },
+      "constants": [
+        {
+          "hex": "0x1000",
+          "dec": 4096,
+          "what": "unit flag: fatigue applied"
+        },
+        {
+          "hex": "0x-3",
+          "dec": -3,
+          "what": "fatigue added (negative)"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491708",
+          "text": "我方疲勞度減少",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 51,
+      "name": "擾亂敵將",
+      "name_big5_hex": "c25ab6c3bcc4b14e",
+      "execute": 11,
+      "level": 400,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 8,
+      "category": "enemy_fatigue",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeUnit.flags |= 0x1000;                 // unit+0x34\nfoeUnit.fatigue += 3;                   // unit+0x38\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 10,
+        "case_hex": "0xa"
+      },
+      "constants": [
+        {
+          "hex": "0x1000",
+          "dec": 4096,
+          "what": "unit flag: fatigue applied"
+        },
+        {
+          "hex": "0x3",
+          "dec": 3,
+          "what": "fatigue added"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4916d8",
+          "text": "敵將疲勞度增加",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 52,
+      "name": "快速集氣",
+      "name_big5_hex": "a7d6b374b6b0aef0",
+      "execute": 52,
+      "level": 410,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_stamina_gain",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x20;                   // side+0x84 bit5 = stamina-gain modifier\nownSide.staminaTier += 3;               // side+0x90\nPrint(MSG, 100);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 51,
+        "case_hex": "0x33"
+      },
+      "constants": [
+        {
+          "hex": "0x20",
+          "dec": 32,
+          "what": "side flag bit5"
+        },
+        {
+          "hex": "0x3",
+          "dec": 3,
+          "what": "stamina tier increment"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "%% printed in the message"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491a6c",
+          "text": "武將集氣增快%d%%",
+          "arg": "100"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 53,
+      "name": "減緩集氣",
+      "name_big5_hex": "b4eebd77b6b0aef0",
+      "execute": 67,
+      "level": 410,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 8,
+      "category": "enemy_stamina_gain",
+      "target": "enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeSide.flags |= 0x20;                   // side+0x84 bit5 = stamina-gain modifier\nfoeSide.staminaTier += (-3);             // side+0x90\nPrint(MSG, 100);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 66,
+        "case_hex": "0x42"
+      },
+      "constants": [
+        {
+          "hex": "0x20",
+          "dec": 32,
+          "what": "side flag bit5"
+        },
+        {
+          "hex": "0x-3",
+          "dec": -3,
+          "what": "stamina tier decrement"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "%% printed in the message"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491ba4",
+          "text": "敵將集氣減慢%d%%",
+          "arg": "100"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 54,
+      "name": "十面埋伏",
+      "name_big5_hex": "a451adb1ae49a5f1",
+      "execute": 44,
+      "level": 420,
+      "wise_level": 0,
+      "attrib": 0,
+      "active": 8,
+      "category": "ambush",
+      "target": "enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "if (FUN_0040918a(foeGen) == 0) {            // enemy mounted -> breaks the ambush\n    foeSide.flags |= 0x4;                   // side+0x84 bit2 = cannot retreat\n    Print(0x4919bc,\"敵方無法退兵\");\n} else {\n    Print(0x4919cc,\"敵將騎%s，破解我方埋伏。\", FUN_004086d1(foeGen.horse /*+0x99*/));\n}",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 43,
+        "case_hex": "0x2b"
+      },
+      "constants": [
+        {
+          "hex": "0x4",
+          "dec": 4,
+          "what": "side flag bit2: ambush block / cannot retreat"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4919bc",
+          "text": "敵方無法退兵",
+          "arg": null
+        },
+        {
+          "va": "0x4919cc",
+          "text": "敵將騎%s，破解我方埋伏。",
+          "arg": "horse name"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 55,
+      "name": "離間計",
+      "name_big5_hex": "c2f7b6a1ad70",
+      "execute": 32,
+      "level": 420,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 8,
+      "category": "enemy_loyalty",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeGen.loyalty += (-25);                   // gen+0x3c\nif (foeGen.loyalty < 0) foeGen.loyalty = 0;\nPrint(MSG, 25);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 31,
+        "case_hex": "0x1f"
+      },
+      "constants": [
+        {
+          "hex": "0x19",
+          "dec": 25,
+          "what": "loyalty points removed"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x49189c",
+          "text": "敵將忠誠度降低%d",
+          "arg": "25"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 56,
+      "name": "保留氣力",
+      "name_big5_hex": "ab4faf64aef0a44f",
+      "execute": 63,
+      "level": 420,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_skill_cost",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x80;                   // side+0x84 bit7 = MP-cost modifier\nownSide.costModifier = 25;               // side+0x88\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 62,
+        "case_hex": "0x3e"
+      },
+      "constants": [
+        {
+          "hex": "0x80",
+          "dec": 128,
+          "what": "side flag bit7"
+        },
+        {
+          "hex": "0x19",
+          "dec": 25,
+          "what": "skill cost modifier value"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491b44",
+          "text": "施武將技所需氣力減少",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 57,
+      "name": "恢復體力",
+      "name_big5_hex": "abecb45fc5e9a44f",
+      "execute": 37,
+      "level": 430,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_hp_regen",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x1;                    // side+0x84 bit0 = HP auto-regen\nownSide.regenAmount = 80;                // side+0x88\nownSide.regenAccum  = 0;                 // side+0x8c\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 36,
+        "case_hex": "0x24"
+      },
+      "constants": [
+        {
+          "hex": "0x1",
+          "dec": 1,
+          "what": "side flag bit0: HP regen"
+        },
+        {
+          "hex": "0x50",
+          "dec": 80,
+          "what": "HP points per regen tick"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491930",
+          "text": "武將體力自動恢復",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 58,
+      "name": "恢復技力",
+      "name_big5_hex": "abecb45fa7dea44f",
+      "execute": 40,
+      "level": 430,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_mp_regen",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x2;                    // side+0x84 bit1 = MP auto-regen\nownSide.regenAmount = 70;                // side+0x88\nownSide.regenAccum  = 0;                 // side+0x8c\nPrint(MSG);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 39,
+        "case_hex": "0x27"
+      },
+      "constants": [
+        {
+          "hex": "0x2",
+          "dec": 2,
+          "what": "side flag bit1: MP regen"
+        },
+        {
+          "hex": "0x46",
+          "dec": 70,
+          "what": "MP points per regen tick"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x49196c",
+          "text": "武將技力自動恢復",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 59,
+      "name": "封武將技",
+      "name_big5_hex": "abcaaa5ab14ea7de",
+      "execute": 64,
+      "level": 450,
+      "wise_level": 0,
+      "attrib": 0,
+      "active": 8,
+      "category": "enemy_skill_seal",
+      "target": "enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "if (Roll(3) == 0) {\n    foeSide.flags |= 0x100;                 // side+0x84 bit8 = enemy cannot use WISE skills\n    Print(0x491b5c,\"敵將無法使用武將技\");\n} else {\n    Print(0x491b70,\"策略失敗!!\");\n}",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 63,
+        "case_hex": "0x3f"
+      },
+      "constants": [
+        {
+          "hex": "0x3",
+          "dec": 3,
+          "what": "Roll(3) success chance = 1/3"
+        },
+        {
+          "hex": "0x100",
+          "dec": 256,
+          "what": "side flag bit8: skill seal"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491b5c",
+          "text": "敵將無法使用武將技",
+          "arg": null
+        },
+        {
+          "va": "0x491b70",
+          "text": "策略失敗!!",
+          "arg": null
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 60,
+      "name": "增加技力",
+      "name_big5_hex": "bc57a55ba7dea44f",
+      "execute": 20,
+      "level": 450,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_mp",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "int d = (ownGen.maxMP * 60) / 100;        // gen+0x14\nownGen.maxMP  += d;                       // gen+0x14\nownGen.curMP  += d;                       // gen+0x16\nif (ownGen.maxMP < ownGen.curMP) ownGen.curMP = ownGen.maxMP;\nPrint(MSG, d);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 19,
+        "case_hex": "0x13"
+      },
+      "constants": [
+        {
+          "hex": "0x3c",
+          "dec": 60,
+          "what": "percent of max MP"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "percent divisor"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x49177c",
+          "text": "武將技力增加%d點",
+          "arg": "d"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 61,
+      "name": "增加體力",
+      "name_big5_hex": "bc57a55bc5e9a44f",
+      "execute": 17,
+      "level": 450,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_hp",
+      "target": "own general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "int d = (ownGen.maxHP * 50) / 100;        // gen+0x10\nownGen.maxHP  += d;                       // gen+0x10\nownGen.curHP  += d;                       // gen+0x12\nif (ownGen.maxHP < ownGen.curHP) ownGen.curHP = ownGen.maxHP;\nPrint(MSG, d);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 16,
+        "case_hex": "0x10"
+      },
+      "constants": [
+        {
+          "hex": "0x32",
+          "dec": 50,
+          "what": "percent of max HP"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "percent divisor"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491740",
+          "text": "武將體力增加%d點",
+          "arg": "d"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 62,
+      "name": "混亂敵軍",
+      "name_big5_hex": "b256b6c3bcc4ad78",
+      "execute": 29,
+      "level": 460,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 4,
+      "category": "both_attack_value",
+      "target": "own + enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.attack += 15;                     // side+0x70\nfoeSide.attack -= 15;                     // side+0x70\nPrint(MSG, 15, 15);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 28,
+        "case_hex": "0x1c"
+      },
+      "constants": [
+        {
+          "hex": "0xf",
+          "dec": 15,
+          "what": "attack value shifted own+ / enemy-"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491858",
+          "text": "敵方攻擊力降%2d  禦力降%d",
+          "arg": "15, 15"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 63,
+      "name": "強化士兵",
+      "name_big5_hex": "b16aa4c6a468a74c",
+      "execute": 26,
+      "level": 460,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 4,
+      "category": "enemy_attack_value",
+      "target": "enemy side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "foeSide.attack += (-30);                   // side+0x70\nPrint(MSG, 30);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 25,
+        "case_hex": "0x19"
+      },
+      "constants": [
+        {
+          "hex": "0x1e",
+          "dec": 30,
+          "what": "attack value removed from the ENEMY side"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491808",
+          "text": "我方士兵防禦力上昇%d",
+          "arg": "30"
+        }
+      ],
+      "note": "MISMATCH: the message says \"our soldiers defence up\" but the code subtracts from the ENEMY side attack value (side+0x70).",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 64,
+      "name": "增強攻擊",
+      "name_big5_hex": "bc57b16aa7f0c0bb",
+      "execute": 23,
+      "level": 460,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 1,
+      "category": "own_attack_value",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.attack += 30;                     // side+0x70\nPrint(MSG, 30);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 22,
+        "case_hex": "0x16"
+      },
+      "constants": [
+        {
+          "hex": "0x1e",
+          "dec": 30,
+          "what": "attack value added (hit-chance numerator, scale 300)"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4917c0",
+          "text": "我方士兵攻擊力上昇%d",
+          "arg": "30"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 65,
+      "name": "增加經驗",
+      "name_big5_hex": "bc57a55bb867c5e7",
+      "execute": 55,
+      "level": 470,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_experience",
+      "target": "own unit",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "unit.flags |= 0x2000;                    // unit+0x34 bit13 = exp bonus active\nunit.expBonus = 100;                      // unit+0x3c\nPrint(MSG, 100);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 54,
+        "case_hex": "0x36"
+      },
+      "constants": [
+        {
+          "hex": "0x2000",
+          "dec": 8192,
+          "what": "unit flag bit13: experience bonus"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "experience bonus percent"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491aa0",
+          "text": "經驗值增加%d%%",
+          "arg": "100"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 66,
+      "name": "喝阻敵軍",
+      "name_big5_hex": "b3dcaafdbcc4ad78",
+      "execute": 60,
+      "level": 480,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 4,
+      "category": "enemy_troop_rout",
+      "target": "enemy general",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "int inf = (foeGen.infantry  * 25) / 100;  // gen+0x44\nint cav = (foeGen.cavalry  * 25) / 100;  // gen+0x48\nfoeGen.infantry -= inf;                 // gen+0x44\nfoeGen.cavalry -= cav;                  // gen+0x48\nif (foeGen.infantry < 0) foeGen.infantry = 0;\nif (foeGen.cavalry  < 0) foeGen.cavalry  = 0;\nPrint(MSG, inf + cav);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 59,
+        "case_hex": "0x3b"
+      },
+      "constants": [
+        {
+          "hex": "0x19",
+          "dec": 25,
+          "what": "percent of the enemy troop count that deserts"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x491b00",
+          "text": "敵方士兵逃走%d人",
+          "arg": "inf + cav"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": 67,
+      "name": "強化武將",
+      "name_big5_hex": "b16aa4c6aa5ab14e",
+      "execute": 43,
+      "level": 490,
+      "wise_level": 3,
+      "attrib": 0,
+      "active": 2,
+      "category": "own_general_attack",
+      "target": "own side",
+      "trigger": "battle start; the general must hold this skill id in one of its 8 WISE slots (gen+0x5C..0x63); the skill is chosen by FUN_004040f3; a contest may cancel it (FUN_0044d3e0)",
+      "effect_pseudocode": "ownSide.flags |= 0x200;                  // side+0x84 bit9 = general attack bonus\nownSide.generalAttackBonus = 20;         // side+0x74\nPrint(MSG, 20);",
+      "handler": {
+        "fn": "FUN_0044d450",
+        "addr": "0x44d450",
+        "switch": "EXECUTE-1",
+        "case": 42,
+        "case_hex": "0x2a"
+      },
+      "constants": [
+        {
+          "hex": "0x200",
+          "dec": 512,
+          "what": "side flag bit9"
+        },
+        {
+          "hex": "0x14",
+          "dec": 20,
+          "what": "hit-chance numerator bonus"
+        }
+      ],
+      "messages": [
+        {
+          "va": "0x4919a8",
+          "text": "武將攻擊力上昇%d",
+          "arg": "20"
+        }
+      ],
+      "note": null,
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    }
+  ],
+  "monthly_update": {
+    "entry_points": {
+      "internal_affairs_screen": "FUN_00423973 @ 0x423973 (case 0) -> FUN_004238af",
+      "month_advance": "FUN_004238af @ 0x4238af",
+      "month_advance_body": "FUN_00423885 @ 0x423885",
+      "map_screen_timer": "FUN_0041b699 @ 0x41b699 (decrements DAT_004c30e0, sets _DAT_004a64fc = 1)",
+      "month_end_dispatcher": "FUN_0041b94a @ 0x41b94a (case 2)",
+      "per_city_update": "FUN_0041afab @ 0x41afab (called through FUN_0041b127 @ 0x41b127)",
+      "per_general_update": "FUN_0041b1bf @ 0x41b1bf (called through FUN_0041b613 @ 0x41b613)"
+    },
+    "calendar": {
+      "date_counter": "DAT_004bd390 (1-based day counter, displayed as %3d年%2d月%2d日)",
+      "advance": [
+        "FUN_004238af(): if (_DAT_004a64fc == 1) { DAT_004bd390++; FUN_00423885(); _DAT_004a64fc = 0; }",
+        "FUN_00423885(): FUN_00423681(); FUN_00423765(); FUN_0042379e(); FUN_004237a6();",
+        "               if (DAT_004a6444 == 0) FUN_00423824();"
+      ],
+      "season_function": {
+        "fn": "FUN_00423020 @ 0x423020",
+        "pseudocode": [
+          "if (DAT_004bd390 < 0xBB) return 0;            // 187",
+          "if (DAT_004bd390 < 0xC3) return (DAT_004bd390 == 0xC2) ? 0x10001 : 1;",
+          "if (DAT_004bd390 < 0xCD) return (DAT_004bd390 == 0xCC) ? 0x10002 : 2;",
+          "if (DAT_004bd390 < 0xD6) return (DAT_004bd390 == 0xD5) ? 0x10003 : 3;",
+          "return 4;"
+        ],
+        "note": "the 0x10000 bit marks the year-end day (0xC2 / 0xCC / 0xD5)"
+      },
+      "season_events": {
+        "fn": "FUN_00423681 @ 0x423681",
+        "pseudocode": [
+          "int season = FUN_00423020();",
+          "int prob = DAT_0048a238[season & 0xFFFF];    // table at 0x48a238",
+          "for (each general g) {",
+          "    if (g[0x91] != 8 && g[0x91] != 0x2000) continue;",
+          "    int city = FUN_00405450(g[0x4A + (season & 0xFFFF)*2]);",
+          "    if (FUN_004230ac(g, city) == 1) {",
+          "        if ((season & 0x10000) == 0) { if (Roll(prob) == 0) FUN_004235ea(g, city); }",
+          "        else FUN_004235ea(g, city);       // forced on the year-end day",
+          "    }",
+          "}"
+        ],
+        "season_probability_table": {
+          "0x48a238": "3",
+          "0x48a23c": "7",
+          "0x48a240": "9",
+          "0x48a244": "8",
+          "0x48a248": "12"
+        }
+      },
+      "clear_acted_flag": {
+        "fn": "FUN_00423765 @ 0x423765",
+        "pseudocode": [
+          "for (each general g) g[0x95] &= ~1;   // clear \"acted this month\""
+        ]
+      },
+      "faction_ai_turn": {
+        "fn": "FUN_0041aefe @ 0x41aefe",
+        "pseudocode": [
+          "for (each faction f) {",
+          "    if (FUN_0040975e(f->king) != 0 && (f != playerFaction || (DAT_004a79c8 & 2)))",
+          "        FUN_0041aec6(f);",
+          "}"
+        ],
+        "timer": "FUN_0041aec6 @ 0x41aec6: f[0x28]--; if (f[0x28] < 1) { FUN_0040d751(f); f[0x28] += 0x78 (120); }"
+      }
+    },
+    "per_city_update": {
+      "fn": "FUN_0041afab @ 0x41afab",
+      "pseudocode": [
+        "if (!FUN_00405499(city)) {                    // city+0x9e != 2  (not an undeveloped city slot)",
+        "    city.growthTimer--;                       // city+0x9a",
+        "    if (city.growthTimer < 1) {",
+        "        FUN_0041af58(city);                   // spend 100 money for one reserve soldier",
+        "        city.growthTimer = 0x1374 / city.maxPop;          // 4980 / maxPop",
+        "        city.growthTimer += (city.growthTimer * (999 - city.defence)) / 0xBB5;  // 2997",
+        "    }",
+        "}",
+        "if (city.majorGeneral == NULL) {              // city+0x14 == 0",
+        "    city.reserveTroops = 0;                   // city+0x86",
+        "    city.money = 0;                           // city+0x92",
+        "}",
+        "if (DAT_004a79c8 & 2) {                      // debug/developer flag",
+        "    if (city.owner != NULL) city.money += 10;  // city+0x92",
+        "    FUN_00405989(city);                       // recount generals",
+        "    int n = city.class1Count;                 // city+0x30",
+        "    for (g = city.generalList; g; g = g->nextInCity) {",
+        "        if (n >= city.level) break;           // city+0x44",
+        "        if (g[0x91] == 2) { FUN_00406f3f(g); n++; }",
+        "    }",
+        "}",
+        "if (city.reserveTroops > city.maxPop) city.reserveTroops = city.maxPop;  // +0x86 vs +0x82"
+      ],
+      "constants": [
+        {
+          "hex": "0x1374",
+          "dec": 4980,
+          "what": "4980 - growth timer base numerator"
+        },
+        {
+          "hex": "0xbb5",
+          "dec": 2997,
+          "what": "2997 - growth timer divisor"
+        },
+        {
+          "hex": "0x3e7",
+          "dec": 999,
+          "what": "defence scale (999 = maximum)"
+        },
+        {
+          "hex": "0x64",
+          "dec": 100,
+          "what": "money spent per reserve soldier"
+        },
+        {
+          "hex": "0xa",
+          "dec": 10,
+          "what": "debug money bonus (DAT_004a79c8 & 2)"
+        }
+      ],
+      "reserve_soldier": {
+        "fn": "FUN_0041af58 @ 0x41af58",
+        "pseudocode": [
+          "if (city.money > 99 && city.reserveTroops < city.maxPop) {",
+          "    city.reserveTroops++;                 // city+0x86",
+          "    city.money -= 100;                     // city+0x92",
+          "}"
+        ]
+      },
+      "monthly_money_income": {
+        "fn": "FUN_00423824 @ 0x423824",
+        "applies_to": "EVERY developed city (FLAGS == 4) of EVERY faction - player cities included. The function performs no ownership test; it only skips the undeveloped city slots (FLAGS == 2).",
+        "pseudocode": [
+          "for (city = firstCity; city; city = city->nextInGlobal) {",
+          "    if (FUN_00405499(city)) continue;      // skip the FLAGS==2 undeveloped slots",
+          "    city.money += 0x8CA + (city.population * 0x4B) / 10000;   // 2250 + pop*75/10000",
+          "}"
+        ],
+        "constants": [
+          {
+            "hex": "0x8ca",
+            "dec": 2250,
+            "what": "2250 - flat monthly income"
+          },
+          {
+            "hex": "0x4b",
+            "dec": 75,
+            "what": "75 - income per 10000 population"
+          },
+          {
+            "hex": "0x2710",
+            "dec": 10000,
+            "what": "population divisor"
+          }
+        ],
+        "cross_validation": {
+          "method": "The shipped scenario files give every developed city its starting POPULATION and MONEY. If FUN_00423824 is the monthly income, then MONEY must equal 2250 + POPULATION*75/10000 for every developed city (the file was produced by running one month of the income formula).",
+          "result": "240 / 240 developed cities in TIMES1.INI .. TIMES5.INI match EXACTLY; 0 mismatches.",
+          "examples": [
+            "TIMES2.INI CITY06 平原 (the player 劉備's city): POPULATION=335000 -> 2250 + 335000*75/10000 = 2250 + 2512 = 4762 = the MONEY value in the file.",
+            "TIMES2.INI CITY11 洛陽 (董卓): POPULATION=430000 -> 2250 + 3225 = 5475 = MONEY.",
+            "TIMES1.INI CITY49 易京 (an undeveloped FLAGS==2 slot): POPULATION=0, MONEY=0 - excluded from the formula."
+          ],
+          "conclusion": "The player receives the same monthly income formula as the AI; the 12 FLAGS==2 slots per scenario are the undeveloped city slots and are skipped."
+        },
+        "caveat": "This is the only automatic monthly money income in the EXE. The Smart-Script \"policy\" executor FUN_00438e59 can add a further, script-defined amount (see policies.script_policy_executor)."
+      }
+    },
+    "ai_city_growth": {
+      "population": {
+        "fn": "FUN_00427a84 @ 0x427a84",
+        "applies_to": "every developed city (FLAGS == 4) of every faction, player cities included; the FLAGS==2 undeveloped slots are skipped",
+        "pseudocode": [
+          "if (FUN_00405499(city)) return 0;          // never for the FLAGS==2 undeveloped slots",
+          "if (city.population >= 1000000) return 0;   // city+0x8a",
+          "int gain  = Roll(3000);                    // FUN_00450117(3000)",
+          "gain += (actingGeneral.INT * 1000) / 10;   // gen+0x36 * 100",
+          "gain += (gain * (city.majorGeneral.INT - 70) * 2) / 300;   // city+0x14 -> +0x36",
+          "city.population += gain;                   // city+0x8a",
+          "if (city.population > 999999) city.population = 1000000;",
+          "city.maxPop = city.population / 2500 + 110; // city+0x82 = pop/0x9C4 + 0x6E",
+          "if (city.maxPop > 600) city.maxPop = 600;",
+          "FUN_00406056(city);                        // city level 5..15",
+          "return gain;"
+        ],
+        "constants": [
+          {
+            "hex": "0xbb8",
+            "dec": 3000,
+            "what": "random spread of the population gain"
+          },
+          {
+            "hex": "0x3e8",
+            "dec": 1000,
+            "what": "INT * 1000 / 10 = INT * 100"
+          },
+          {
+            "hex": "0x46",
+            "dec": 70,
+            "what": "INT offset of the 太守"
+          },
+          {
+            "hex": "0x2",
+            "dec": 2,
+            "what": "multiplier"
+          },
+          {
+            "hex": "0x12c",
+            "dec": 300,
+            "what": "divisor"
+          },
+          {
+            "hex": "0xf4240",
+            "dec": 1000000,
+            "what": "population hard cap"
+          },
+          {
+            "hex": "0x9c4",
+            "dec": 2500,
+            "what": "population -> maxPop divisor"
+          },
+          {
+            "hex": "0x6e",
+            "dec": 110,
+            "what": "population -> maxPop offset"
+          },
+          {
+            "hex": "0x258",
+            "dec": 600,
+            "what": "maxPop cap"
+          }
+        ]
+      },
+      "defence": {
+        "fn": "FUN_00427947 @ 0x427947",
+        "applies_to": "every developed city (FLAGS == 4) of every faction, player cities included",
+        "pseudocode": [
+          "if (city.defence >= 999) return 0;          // city+0x8e",
+          "int gain  = Roll(12);",
+          "gain += (actingGeneral.STR * 4) / 10;      // gen+0x34",
+          "gain += (gain * (city.majorGeneral.INT - 70) * 2) / 300;",
+          "city.defence += gain;                      // city+0x8e",
+          "if (city.defence > 999) city.defence = 999;",
+          "return gain;"
+        ],
+        "constants": [
+          {
+            "hex": "0xc",
+            "dec": 12,
+            "what": "random spread"
+          },
+          {
+            "hex": "0x4",
+            "dec": 4,
+            "what": "STR * 4 / 10"
+          },
+          {
+            "hex": "0x3e7",
+            "dec": 999,
+            "what": "defence cap"
+          },
+          {
+            "hex": "0x46",
+            "dec": 70,
+            "what": "INT offset of the 太守"
+          },
+          {
+            "hex": "0x2",
+            "dec": 2,
+            "what": "multiplier"
+          },
+          {
+            "hex": "0x12c",
+            "dec": 300,
+            "what": "divisor"
+          }
+        ]
+      },
+      "city_level": {
+        "fn": "FUN_00406056 @ 0x406056",
+        "pseudocode": [
+          "if (city.population < 30001) city.level = 5;       // 0x7531",
+          "else city.level = (city.population - 30000) / 70000 + 6;",
+          "if (city.level < 5)  city.level = 5;",
+          "if (city.level >= 15) city.level = 15;"
+        ]
+      }
+    },
+    "ai_decision": {
+      "fn": "FUN_00402004 @ 0x402004",
+      "called_from": "FUN_00402711 @ 0x402711 (from FUN_004237a6 @ 0x4237a6 for every faction whose king is alive - including the player faction)",
+      "pseudocode": [
+        "for (g in faction.generals) {",
+        "    if (g.city == NULL) continue;",
+        "    int choice;",
+        "    if (g.STR < 0 || g.INT < 0) {            // gen+0x34 / gen+0x36",
+        "        choice = (g.STR < 0) ? ((g.INT >= 0) ? 2 : 1) : 1;",
+        "    } else {",
+        "        choice = 2 - (PRNG() & 1);          // 50 / 50",
+        "    }",
+        "    if (choice == 1) FUN_00426d8c(g.city, g);      // 搜索 (search items)",
+        "    else { FUN_00427a84(g.city, g); FUN_00427947(g.city, g); }   // 開發 (develop)",
+        "}"
+      ],
+      "note": "FUN_004237a6 iterates the whole faction list without excluding the player faction, so a general of the player who has not yet acted this month is also driven by this AI pass. The autonomy command (§6) is the player-controlled variant of the same decision."
+    },
+    "per_general_update": {
+      "fn": "FUN_0041b1bf @ 0x41b1bf",
+      "pseudocode": [
+        "if (g.city != NULL) {",
+        "    int defScale = 999 - g.city.defence;        // city+0x8e",
+        "    // --- HP regeneration ---",
+        "    if (g.curHP < g.maxHP) {",
+        "        if (--g.hpTimer < 1) {                  // gen+0x1c",
+        "            g.curHP++;",
+        "            g.hpTimer = 0x1E;                    // 30",
+        "            g.hpTimer += (g.hpTimer * defScale) / 0xBB5;   // 2997",
+        "        }",
+        "    }",
+        "    // --- MP regeneration ---",
+        "    if (g.curMP < g.maxMP) {",
+        "        if (--g.mpTimer < 1) {                  // gen+0x1e",
+        "            g.curMP++;",
+        "            g.mpTimer = 0x28;                    // 40",
+        "            g.mpTimer += (g.mpTimer * defScale) / 0xBB5;",
+        "        }",
+        "    }",
+        "    // --- 疲勞 (fatigue) decays, morale penalty ---",
+        "    if (g.fatigue > 0) {                       // gen+0x3a",
+        "        if (--g.fatigueTimer < 1) {             // gen+0x20",
+        "            g.fatigue--;",
+        "            g.fatigueTimer = 0x2D;              // 45",
+        "            g.fatigueTimer += (g.fatigueTimer * defScale) / 0xBB5;",
+        "        }",
+        "    }",
+        "    // --- morale grows while fatigue is low ---",
+        "    if (g.fatigue < 0x3C) {                    // 60",
+        "        if (g.morale < 0x46 && --g.moraleTimer < 1) {   // 70, gen+0x24",
+        "            g.morale++;",
+        "            g.moraleTimer = 0x168;              // 360",
+        "            if (g.morale >= 100) g.morale = 100;",
+        "        }",
+        "    } else {",
+        "        if (--g.moraleDropTimer < 1) {          // gen+0x22",
+        "            g.morale--;",
+        "            g.moraleDropTimer = 100;",
+        "            if (g.morale < 0) g.morale = 0;",
+        "        }",
+        "    }",
+        "    // --- 忠誠度 (loyalty) ---",
+        "    if (g.morale < 0x28) {                     // 40",
+        "        if (--g.loyaltyTimer < 1) {             // gen+0x26",
+        "            g.loyalty--;                        // gen+0x3c",
+        "            g.loyaltyTimer = 0x96;              // 150",
+        "            if (g.loyalty < 0) g.loyalty = 0;",
+        "        }",
+        "    } else if (g.loyalty < 0x5A) {            // 90",
+        "        if (--g.loyaltyUpTimer < 1) {           // gen+0x28",
+        "            g.loyalty++;",
+        "            g.loyaltyUpTimer = (g.loyalty < 30) ? 300",
+        "                                  : (g.loyalty < 50) ? 0x1C2   // 450",
+        "                                  : (g.loyalty < 70) ? 900",
+        "                                  : 0x708;                      // 1800",
+        "            if (g.loyalty >= 100) g.loyalty = 100;",
+        "        }",
+        "    }",
+        "}",
+        "// --- final clamps ---",
+        "if (g.curHP < 2) g.curHP = 1;",
+        "if (g.curMP < 2) g.curMP = 1;",
+        "if (g.infantry > g.infantryMax) g.infantry = g.infantryMax;",
+        "if (g.cavalry  > g.cavalryMax)  g.cavalry  = g.cavalryMax;"
+      ],
+      "constants": [
+        {
+          "hex": "0x1e",
+          "dec": 30,
+          "what": "30 - HP regen timer"
+        },
+        {
+          "hex": "0x28",
+          "dec": 40,
+          "what": "40 - MP regen timer"
+        },
+        {
+          "hex": "0x2d",
+          "dec": 45,
+          "what": "45 - fatigue decay timer"
+        },
+        {
+          "hex": "0x168",
+          "dec": 360,
+          "what": "360 - morale growth timer"
+        },
+        {
+          "hex": "0x96",
+          "dec": 150,
+          "what": "150 - loyalty decay timer"
+        },
+        {
+          "hex": "0x12c",
+          "dec": 300,
+          "what": "loyalty recovery timer (loyalty < 30)"
+        },
+        {
+          "hex": "0x1c2",
+          "dec": 450,
+          "what": "450 - loyalty recovery timer (loyalty < 50)"
+        },
+        {
+          "hex": "0x384",
+          "dec": 900,
+          "what": "loyalty recovery timer (loyalty < 70)"
+        },
+        {
+          "hex": "0x708",
+          "dec": 1800,
+          "what": "1800 - loyalty recovery timer"
+        },
+        {
+          "hex": "0xbb5",
+          "dec": 2997,
+          "what": "2997 - defence scaling divisor"
+        },
+        {
+          "hex": "0x3e7",
+          "dec": 999,
+          "what": "defence scale"
+        },
+        {
+          "hex": "0x3c",
+          "dec": 60,
+          "what": "60 - fatigue threshold"
+        },
+        {
+          "hex": "0x46",
+          "dec": 70,
+          "what": "70 - morale cap before growth"
+        },
+        {
+          "hex": "0x28",
+          "dec": 40,
+          "what": "40 - morale threshold"
+        },
+        {
+          "hex": "0x5a",
+          "dec": 90,
+          "what": "90 - loyalty cap"
+        }
+      ]
+    }
+  },
+  "policies": [
+    {
+      "id": "autonomy_mode_1",
+      "name": "搜 索 為 主",
+      "name_big5_hex": "b76a20afc120acb020a544",
+      "city_field": "city+0x6a",
+      "pseudocode": [
+        "wBuild = 0x14 (20);   wSearch = 0x50 (80);",
+        "for each general g of the city, if (!(g[0x95] & 1)) {",
+        "    if (Roll(20 + 80) < 20) FUN_00427b9e(g, 0);   // 開發 (population + defence)",
+        "    else                    FUN_00426f2c(g, 2);   // 搜索 (search items)",
+        "    g[0x95] |= 1;                                // acted this month",
+        "}"
+      ],
+      "constants": [
+        {
+          "hex": "0x14",
+          "dec": 20,
+          "what": "20 - development weight"
+        },
+        {
+          "hex": "0x50",
+          "dec": 80,
+          "what": "80 - search weight"
+        }
+      ],
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x427701.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x411be4.c"
+      ]
+    },
+    {
+      "id": "autonomy_mode_2",
+      "name": "建 設 為 主",
+      "name_big5_hex": "abd820b35d20acb020a544",
+      "city_field": "city+0x6a",
+      "pseudocode": [
+        "wBuild = 0x50 (80);   wSearch = 0x14 (20);",
+        "... identical loop to mode 1 ..."
+      ],
+      "constants": [
+        {
+          "hex": "0x50",
+          "dec": 80,
+          "what": "80 - development weight"
+        },
+        {
+          "hex": "0x14",
+          "dec": 20,
+          "what": "20 - search weight"
+        }
+      ],
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x427701.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x411be4.c"
+      ]
+    },
+    {
+      "id": "autonomy_mode_3",
+      "name": "平 均 施 行",
+      "name_big5_hex": "a5ad20a7a120ac4920a6e6",
+      "city_field": "city+0x6a",
+      "pseudocode": [
+        "wBuild = 0x32 (50);   wSearch = 0x32 (50);",
+        "... identical loop to mode 1 ..."
+      ],
+      "constants": [
+        {
+          "hex": "0x32",
+          "dec": 50,
+          "what": "50 - development weight"
+        },
+        {
+          "hex": "0x32",
+          "dec": 50,
+          "what": "50 - search weight"
+        }
+      ],
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x427701.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x411be4.c"
+      ]
+    },
+    {
+      "id": "autonomy_mode_4",
+      "name": "方 式 不 限",
+      "name_big5_hex": "a4e820a6a120a4a320adad",
+      "city_field": "city+0x6a",
+      "pseudocode": [
+        "wBuild = Roll(0x3C) + 0x14;    // 20..59",
+        "wSearch = 100 - wBuild;",
+        "... identical loop to mode 1 ..."
+      ],
+      "constants": [
+        {
+          "hex": "0x3c",
+          "dec": 60,
+          "what": "60 - random spread"
+        },
+        {
+          "hex": "0x14",
+          "dec": 20,
+          "what": "20 - minimum build weight"
+        }
+      ],
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x427701.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x411be4.c"
+      ]
+    },
+    {
+      "id": "autonomy_mode_0",
+      "name": "取 消 自 治",
+      "name_big5_hex": "a8fa20aef820a6db20aa76",
+      "city_field": "city+0x6a",
+      "pseudocode": [
+        "city[0x6a] = 0;   // FUN_0040589e @ 0x40589e",
+        "the city is skipped by FUN_00427701"
+      ],
+      "constants": [],
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x40589e.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x427701.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x411be4.c"
+      ]
+    },
+    {
+      "id": "faction_type_ai_policy",
+      "name": "勢力類型 AI 參數表 (per-faction-type AI policy table)",
+      "name_big5_hex": null,
+      "table": "DAT_00481070",
+      "selected_by": "faction+0x30 (the [KINGnn] \"Type\" key of TIMES*.INI, default 2)",
+      "selection_code": "DAT_004c6ce8 = &DAT_00481070 + faction->Type * 0x40;   (FUN_0040d751 @ 0x40d751)",
+      "record_size": "0x40 bytes = 16 dwords",
+      "record_count": 5,
+      "records": {
+        "0": [
+          0,
+          70,
+          20000,
+          7,
+          2,
+          6,
+          2,
+          40,
+          50,
+          30,
+          20,
+          2,
+          20,
+          30,
+          50,
+          400
+        ],
+        "1": [
+          200,
+          78,
+          17000,
+          6,
+          2,
+          6,
+          2,
+          45,
+          60,
+          35,
+          30,
+          3,
+          30,
+          30,
+          40,
+          500
+        ],
+        "2": [
+          500,
+          85,
+          14000,
+          5,
+          2,
+          6,
+          2,
+          50,
+          70,
+          45,
+          35,
+          4,
+          35,
+          30,
+          35,
+          600
+        ],
+        "3": [
+          2000,
+          90,
+          11000,
+          5,
+          2,
+          6,
+          2,
+          55,
+          80,
+          50,
+          40,
+          5,
+          40,
+          30,
+          30,
+          700
+        ],
+        "4": [
+          4000,
+          99,
+          8000,
+          4,
+          2,
+          6,
+          2,
+          60,
+          85,
+          55,
+          50,
+          6,
+          60,
+          30,
+          10,
+          800
+        ]
+      },
+      "field_usage": {
+        "0x00": "money threshold - FUN_0040bfce: the city only helps a neighbour when city.money < this value",
+        "0x04": "cavalry ratio in percent - FUN_0040bfce: (current cavalry * 100) / (max cavalry) <= this value",
+        "0x08": "neighbour money threshold - FUN_0040bfce: neighbour.money must be > this value before the city is allowed to help it",
+        "0x0c": "neighbour general-count threshold - FUN_0040bfce: neighbour+0x30 >= this value",
+        "0x10": "FUN_0040c157: a neighbour with city+0x30 <= this value is never considered",
+        "0x14": "FUN_0040c157: a neighbour with city+0x38 == 0 is only considered when city+0x30 < this value",
+        "0x18": "FUN_0040c157 / FUN_0040c1e4: the general-transfer weight (neighbour value difference * this value)",
+        "0x20": "FUN_0040c47c: minimum troop percentage (current troops * 100 / max troops) for a general to be considered healthy",
+        "0x24": "FUN_0040c47c: minimum HP percentage (cur HP * 100 / max HP)",
+        "0x28": "FUN_0040c47c: minimum MP percentage (cur MP * 100 / max MP)"
+      },
+      "pseudocode": [
+        "// FUN_0040c47c - \"is this general healthy?\" (called for every 君主-class general of the city)",
+        "bool healthy(General g) {",
+        "    if ((g.infantry + g.cavalry) * 100 < (g.maxInfantry + g.maxCavalry) * P[0x20]) return false;",
+        "    if (g.curHP * 100 < g.maxHP * P[0x24]) return false;",
+        "    if (g.curMP * 100 < g.maxMP * P[0x28]) return false;",
+        "    return true;",
+        "}",
+        "// FUN_0040c1e4 - move generals from a weaker neighbouring city",
+        "if (city.strategicValue != 0 && city.generalCount < city.level) {",
+        "    for (n = 0; n < 9; n++) {",
+        "        City nb = FUN_004054b9(city, n);",
+        "        if (nb == 0) break;",
+        "        if (FUN_0040c157(city, nb)) {",
+        "            int move = ((city.value - nb.value) * P[0x18] - (city.generalCount - nb.generalCount)) / 2;",
+        "            if (city.level - city.generalCount <= move) move = city.level - city.generalCount;",
+        "            if (move > nb.generalCount - 1) move = nb.generalCount - 1;",
+        "            if (move > 5) move = 5;",
+        "            if (move > 0) FUN_0040be2f(3, nb, city, 0, move, 0, 0x50);",
+        "        }",
+        "    }",
+        "}"
+      ],
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x40d751.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x40bfce.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x40c157.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x40c1e4.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x40c47c.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x42dd7f.c"
+      ]
+    },
+    {
+      "id": "script_policy_executor",
+      "name": "Smart Script 政策執行器 (script policy executor)",
+      "name_big5_hex": null,
+      "fn": "FUN_00438e59 @ 0x438e59",
+      "pseudocode": [
+        "// FUN_00439329 @ 0x439329 dispatches one script event record",
+        "int city = record[0x40];                      // the target city",
+        "if (record[0x48] == 0 && record[0x3c] == city) {",
+        "    if (city[0x10] == 0 || record[0x08] == city[0x10])",
+        "        FUN_00438e59(record, city);",
+        "    return 0;",
+        "}",
+        "// otherwise the record is a periodic event: the dispatcher advances",
+        "// record[0x54] (the period counter) and re-arms the record",
+        "",
+        "// FUN_00438e59",
+        "if (city != 0) {",
+        "    int have = FUN_00405540(city, 1);",
+        "    int want = FUN_004389f4(record, 1);",
+        "    if (have + want <= city[0x44]) {",
+        "        if (have == 0 || FUN_0040975e(record[0x0c]) == 1)",
+        "            FUN_0040580f(city, record[0x0c]);          // city+0x14 = major general",
+        "        if (have == 0) FUN_00405881(city, record[0x10]);   // city+0x18 = adviser general",
+        "        FUN_00405678(city, city[0x14][0xcb]);               // city+0x10 = owner faction",
+        "        for (int i = 0; i < FUN_004389f4(record, 3); i++)",
+        "            FUN_00406d93(FUN_00438b8c(record, 3, 0)[i], city);",
+        "        city[0x92] += record[0x20];                  // money",
+        "        FUN_0041220c(record);",
+        "    }",
+        "}"
+      ],
+      "constants": [],
+      "periodicity": "the record carries a period range (record+0x4C start, record+0x50 current, record+0x54 next, record+0x58 mode); the dispatcher also rolls a 1/0x20000 chance per period tick (local_8 * 0x20000 < PRNG)",
+      "note": "This is the only other positive writer of city+0x92. The amount (record+0x20) and the period come from the Smart Script bytecode, i.e. from the scenario script files - not from the EXE.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x438e59.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x439329.c"
+      ]
+    }
+  ],
+  "search": {
+    "fn": "FUN_00426d8c @ 0x426d8c",
+    "pseudocode": [
+      "int rate = city.rate;                       // city+0x6c, 1..5",
+      "int kind = FUN_004687a0(                    // weighted pick, weights from 0x48a260",
+      "        TABLE_A[rate][0], TABLE_A[rate][1], TABLE_A[rate][2], -1);",
+      "if (kind == 0) {                            // no item found yet",
+      "    // pick one of the two remaining kinds",
+      "    FUN_004687a0(TABLE_B[rate][0], TABLE_B[rate][1], -1);",
+      "    ...",
+      "    // may also attempt to persuade / switch a general (FUN_00426c69)",
+      "}",
+      "if (found) { int item = FUN_00408ee2(general); FUN_00409793(general.owner, item); return item | 0x1000; }"
+    ],
+    "tables": {
+      "A_base": "0x48a260 + rate*0x14",
+      "B_base": "0x48a270 + rate*0x14",
+      "A_weights": "[50, 30, 20]  (0x32, 0x1E, 0x14) - identical for rate 1..5",
+      "B_weights": "[66, 33]      (0x42, 0x21)          - identical for rate 1..5",
+      "note": "the whole 0x48a260..0x48a2D7 block repeats the same five dwords {0x32,0x1E,0x14,0x21,0x42} for every rate 1..5"
+    },
+    "evidence": [
+      "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x426d8c.c",
+      "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x426f2c.c"
+    ]
+  },
+  "anomalies": [
+    {
+      "id": "message_effect_mismatch_24_25_26",
+      "skills": [
+        16,
+        45,
+        63
+      ],
+      "execute": [
+        24,
+        25,
+        26
+      ],
+      "name": "強化士兵",
+      "description": "The three 強化士兵 skills print \"我方士兵防禦力上昇%d\" (our soldiers defence rises) but the code subtracts 10 / 20 / 30 from the ENEMY side attack value (side+0x70). There is no defence field being raised and the own side is not touched.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": "message_only_34_57",
+      "skills": [
+        3,
+        24
+      ],
+      "execute": [
+        34,
+        57
+      ],
+      "name": "後選出陣 / 化解計策",
+      "description": "Both skills have no state change inside FUN_0044d450; they only print a message. Their real effect is carried by the ATTRIB-based contest (ATTRIB 1 for 後選出陣, ATTRIB 2 for 化解計策) and by the special-case handler FUN_00449fcd.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x449fcd.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d3e0.c"
+      ]
+    },
+    {
+      "id": "active_field_semantics",
+      "skills": "all",
+      "description": "The [WISE] ACTIVE column (1 / 2 / 4 / 8) looks like a target selector, but only ACTIVE == 1 is read by the engine (FUN_004040f3 requires troops). ACTIVE 2 / 4 / 8 are stored and never consulted, so the group semantics must not be asserted.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x4040f3.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x42f3c8.c"
+      ]
+    },
+    {
+      "id": "wise_level_display_only",
+      "skills": "all",
+      "description": "WISELEVEL (0..3) is only used for the \"(初)/(中)/(高)\" display strings; it does not scale any effect.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x40a69f.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x40a6ff.c"
+      ]
+    },
+    {
+      "id": "city_flags_semantics",
+      "skills": "n/a",
+      "description": "city+0x9E (the INI \"FLAGS\" key) is NOT a player/AI marker. FLAGS == 2 marks the 12 undeveloped city slots per scenario (no owner, POPULATION=0, MONEY=0, DEFENSE=100); they are skipped by the monthly income and by the population/defence growth. FLAGS == 4 marks a developed city, owned either by the player or by an AI - the player faction's cities are exactly the cities with FLAGS & 4 (FUN_00409c1d(playerFaction, 4) in FUN_00423973). An earlier first-pass reading of this field as \"2 = player city\" was wrong; it was corrected by the TIMES*.INI cross-validation of the money formula.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x405499.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x405479.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x409c1d.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x423973.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x42d8f0.c"
+      ]
+    },
+    {
+      "id": "city_10_is_owner_faction",
+      "skills": "n/a",
+      "description": "city+0x10 is a pointer to the OWNING FACTION (FUN_00405678), not to the city king. The king is faction+0x0C. city+0x14 is the 太守 (major) general and city+0x18 the 軍師 (adviser) general.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x405678.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x40580f.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x405881.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x42d589.c"
+      ]
+    }
+  ],
+  "undeterminable": [
+    {
+      "id": "script_policy_amounts",
+      "topic": "內政 - the money amounts added by the Smart-Script policy executor",
+      "status": "undetermined",
+      "what_is_known": [
+        "The base monthly income is fully determined: every developed city (FLAGS == 4) of every faction, player included, gets money += 2250 + population*75/10000 (FUN_00423824 @ 0x423824). This is confirmed against all 240 developed cities of TIMES1.INI .. TIMES5.INI.",
+        "FUN_00438e59 @ 0x438e59 adds a further amount to city+0x92: city.money += record+0x20, where record is a Smart Script event record dispatched by FUN_00439329 @ 0x439329.",
+        "The same executor can also move generals into the city and change its owner and its major/adviser generals.",
+        "The SCRIPT folder of Sango2.PAK contains only MAGIC.SO and SYSTEM.SO (plus .OLD copies); the shipped scenario scripts that carry the actual policy records are not part of the PAK, and SYSTEM.SO's EnterPolicy procedure (event id 52) has an empty body in this build."
+      ],
+      "what_is_missing": "The numeric value of record+0x20 and the period of each policy event, because they live in the scenario script bytecode rather than in the EXE.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x423824.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x438e59.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x439329.c",
+        "C:\\port\\sanguo\\analysis\\disasm_system.json"
+      ]
+    },
+    {
+      "id": "policy_naming",
+      "topic": "內政 policy names (農業 / 商業 / 礦業 ...)",
+      "status": "undetermined",
+      "what_is_known": [
+        "No 農業 / 商業 / 礦業 / 收入 / 支出 / 稅 strings exist in the EXE.",
+        "SHAPE\\POLICY\\PALAIS01..05.SHP are only background art chosen by the number of AI cities (FUN_00423973 @ 0x423973).",
+        "The Smart Script does contain a function named EnterPolicy (SYSTEM.SO, event id 52) whose body is empty in the shipped script."
+      ],
+      "what_is_missing": "The human readable name and effect of each in-game 政策 (policy) - the labels live in the script data / shape files, not in the executable.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x423973.c",
+        "C:\\port\\sanguo\\analysis\\disasm_system.json"
+      ]
+    },
+    {
+      "id": "unit_10_field",
+      "topic": "battle unit +0x10 before it is touched by skills",
+      "status": "partially determined",
+      "what_is_known": [
+        "unit+0x10 is a rank flag: the war-preparation screen prints 後列 when it is 0 and 前列 otherwise (FUN_00449900 @ 0x449900, strings 0x4914e8 / 0x4914f0).",
+        "EXECUTE 8 (太公陣) sets it to 0 (rear) and EXECUTE 47 (包圍敵軍) sets it to 2 (front)."
+      ],
+      "what_is_missing": "Who writes unit+0x10 during normal deployment, and whether the value 2 differs from any other non-zero value.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x449900.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x44d450.c"
+      ]
+    },
+    {
+      "id": "general_0x91_semantics",
+      "topic": "general +0x91 (class) versus +0x8f (TYPE)",
+      "status": "partially determined",
+      "what_is_known": [
+        "+0x8f is the INI key TYPE (FUN_0042d1a3).",
+        "+0x91 is a class used to count city generals (FUN_00405989 counts class 1 into city+0x30 and class 2 into city+0x34) and to filter general lists (FUN_00409892, FUN_0041afab recruitment).",
+        "FUN_004404344 compares the loyal faction king's +0x91 against 1."
+      ],
+      "what_is_missing": "The exact human readable meaning of every +0x91 value.",
+      "evidence": [
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x42d1a3.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x405989.c",
+        "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\0x409892.c"
+      ]
+    }
+  ]
+}

@@ -81,18 +81,25 @@ def rgb565(v: int):
     """Decode one 16-bit pixel.
 
     The TLHS pixel words are **RGB565**, not RGB555: the loader's fix-up pass
-    (FUN_0046afe0) applies
+    (FUN_0046B3D0) applies
 
         v' = ((v >> 1) & 0x7FE0) | (v & 0x1F)
 
     which converts RGB565 into DirectDraw's 16-bit 555 layout
-    (R = bits 10..14, G = 5..9, B = 0..4) — the component extraction in
-    FUN_0046d330 likewise reads red from `v >> 8 & 0xF8`, i.e. source bits
-    11..15.  Rendering with RGB555 instead produces a garish, wrong palette.
+    (R = bits 10..14, G = 5..9, B = 0..4) - the component extraction in
+    FUN_0046D330 likewise reads red from `v >> 8 & 0xF8`, i.e. source bits
+    11..15.  The running game really uses that 555 surface
+    (`DAT_004d25cc` is 2), so the colours on the screen are
+
+        red   = (v >> 11) & 0x1F
+        green = (v >> 6)  & 0x1F
+        blue  =  v        & 0x1F
+
+    Note that the blue channel is *not* shifted: the fix-up keeps it.
     """
     r = (v >> 11) & 0x1F
     g = (v >> 6) & 0x1F
-    b = (v >> 1) & 0x1F
+    b = v & 0x1F
     return (r * 255 // 31, g * 255 // 31, b * 255 // 31)
 
 

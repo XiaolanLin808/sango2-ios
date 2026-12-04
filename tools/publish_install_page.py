@@ -9,15 +9,18 @@ Usage: python tools/publish_install_page.py <version> <build> <run-tag>
 
 from __future__ import annotations
 
+import os
 import plistlib
 import sys
+import tempfile
 import urllib.parse
 import urllib.request
 
-WORKER = "https://korridor-ipa-signer-api.xiaolanlin808.workers.dev/api"
-PUBLIC_R2 = "https://pub-a389a0d7145848308400196fc87d192d.r2.dev"
-UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
+import r2_upload
+
+WORKER = r2_upload.WORKER
+PUBLIC_R2 = r2_upload.PUBLIC_R2
+UA = r2_upload.UA
 
 PAGE = """<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
@@ -45,13 +48,7 @@ PAGE = """<!doctype html>
 
 
 def upload(key: str, body: bytes, content_type: str) -> None:
-    request = urllib.request.Request(
-        f"{WORKER}/r2/upload?key={urllib.parse.quote(key)}",
-        data=body,
-        headers={"Content-Type": content_type, "User-Agent": UA},
-        method="POST")
-    with urllib.request.urlopen(request, timeout=180) as response:
-        print(f"upload {key}:", response.status, response.read().decode()[:120])
+    r2_upload.upload_bytes(key, body, content_type)
 
 
 def fetch(url: str) -> bytes:
@@ -96,9 +93,21 @@ def main() -> None:
            "text/html; charset=utf-8")
 
     # A copy of the IPA under a prefix that the cleanup never touches.
-    ipa = fetch(f"{PUBLIC_R2}/{prefix}/com.apps.epid.ipa")
-    print(f"  signed IPA: {len(ipa) / 1_000_000:.1f} MB")
-    upload("sango2/Sango2.ipa", ipa, "application/octet-stream")
+    # The Unity build is over 100 MB, so it goes through the multipart
+    # upload - the worker cannot take a body that big.
+    ipa_url = f"{PUBLIC_R2}/{prefix}/com.apps.epid.ipa"
+    with tempfile.TemporaryDirectory() as folder:
+        local = os.path.join(folder, "Sango2.ipa")
+        request = urllib.request.Request(ipa_url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(request, timeout=1800) as response:
+            with open(local, "wb") as handle:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    handle.write(chunk)
+        print(f"  signed IPA: {os.path.getsize(local) / 1_000_000:.1f} MB")
+        r2_upload.upload_file(local, "sango2/Sango2.ipa")
 
     upload("sango2/manifest.plist",
            stable_manifest("com.apps.epid", version, build, "群英传2"),

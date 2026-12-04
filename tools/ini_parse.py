@@ -18,13 +18,16 @@ KEY_RE = re.compile(r"^(?P<key>[A-Za-z_][A-Za-z0-9_ ]*)\s*=\s*(?P<value>.*?)\s*$
 
 
 def detect_encoding(data: bytes) -> str:
-    """Pick the codepage that decodes the most Chinese text cleanly."""
+    """Pick the codepage that decodes the most Chinese text cleanly.
+
+    The 1.05+ release mixes Big5 files (the scenarios) with a GBK file
+    (TIMES5.INI), so the encoding has to be decided per file.  Decoding is
+    done with replacement characters so that a single odd byte cannot make
+    an otherwise good candidate fail.
+    """
     best = ("cp1252", -1)
     for enc in ("big5", "gbk", "gb18030", "cp950", "cp936"):
-        try:
-            text = data.decode(enc)
-        except UnicodeDecodeError:
-            continue
+        text = data.decode(enc, errors="replace")
         han = sum(1 for ch in text if "一" <= ch <= "鿿")
         bad = text.count("�")
         score = han - bad * 10
@@ -54,7 +57,9 @@ def parse_ini(path: str, encoding: str | None = None):
     text = data.decode(enc, errors="replace")
 
     sections: list[tuple[str, list[tuple[str, str]]]] = []
+    current_name = ""
     current: list[tuple[str, str]] = []
+    have_section = False
     for raw_line in text.splitlines():
         line = raw_line.strip("\r\n")
         if not line.strip():
@@ -64,17 +69,21 @@ def parse_ini(path: str, encoding: str | None = None):
         if line.lstrip().startswith("["):
             m = re.match(r"^\s*\[([^\]]*)\]", line)
             if m:
-                if current or sections:
-                    sections.append((m.group(1).strip(), current))
+                # The values belong to the section that was opened before,
+                # so the previous one is closed here.
+                if have_section or current:
+                    sections.append((current_name, current))
+                current_name = m.group(1).strip()
                 current = []
+                have_section = True
                 continue
         m = KEY_RE.match(line)
         if m:
             key = m.group("key").strip()
             value = strip_comment(m.group("value"))
             current.append((key, value))
-    if current:
-        sections.append(("", current))
+    if have_section or current:
+        sections.append((current_name, current))
     return sections, enc
 
 

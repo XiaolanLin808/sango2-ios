@@ -29,8 +29,11 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
+
+import r2_upload
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 if not GITHUB_TOKEN:
@@ -45,8 +48,13 @@ WORKER = "https://korridor-ipa-signer-api.xiaolanlin808.workers.dev/api"
 PUBLIC_R2 = "https://pub-a389a0d7145848308400196fc87d192d.r2.dev"
 SIGNER_DIR = r"C:\port\korridor-ipa-signer"
 WORK = r"C:\Users\xAdmin\AppData\Local\Temp\opencode\sango2-ship"
-VERSION = "0.2.0"
-BUILD = "3"
+VERSION = "0.3.0"
+BUILD = "4"
+# The workflow that builds the unsigned IPA.
+WORKFLOW = "build-ipa-unity"
+# The workers have a 100 MB limit for a request body, so a bigger file has
+# to go through the multipart upload.
+SINGLE_UPLOAD_LIMIT = 90 * 1000 * 1000
 
 HEADERS = {
     "Authorization": f"Bearer {GITHUB_TOKEN}",
@@ -112,10 +120,10 @@ def latest_build_run() -> dict:
     runs = api(f"https://api.github.com/repos/{APP_REPO}/actions/runs?per_page=15")
     candidates = [
         run for run in runs["workflow_runs"]
-        if run["name"] == "build-ipa" and run["status"] == "completed"
+        if run["name"] == WORKFLOW and run["status"] == "completed"
     ]
     if not candidates:
-        raise SystemExit("no finished build-ipa run yet")
+        raise SystemExit(f"no finished {WORKFLOW} run yet")
     good = [run for run in candidates if run["conclusion"] == "success"]
     if not good:
         for run in candidates:
@@ -159,8 +167,9 @@ def download_unsigned() -> str:
     with zipfile.ZipFile(ipa_path) as archive:
         entries = archive.namelist()
     say(f"  entries: {len(entries)}")
-    for wanted in ("gamedata.json", "assets/Shape/Map/ChinaMap.png",
-                   "assets/Shape/FACE/FACE001.png"):
+    for wanted in ("Payload/Sango2.app/Data/Raw/Sango2.pak",
+                   "Payload/Sango2.app/Data/Raw/sango2.index.json",
+                   "Payload/Sango2.app/Data/Managed/Metadata/global-metadata.dat"):
         hit = next((e for e in entries if e.endswith(wanted)), None)
         say(f"    {wanted}: {'OK' if hit else 'MISSING'}")
         if not hit:
@@ -172,33 +181,23 @@ def download_unsigned() -> str:
 # 2. upload
 # ---------------------------------------------------------------------------
 
+def worker_json(path: str, method: str = "POST", body=None):
+    """Talks to the worker and returns the parsed answer."""
+    return r2_upload.worker_json(path, method, body)
+
+
+def upload_multipart(path: str, key: str) -> None:
+    """Uploads a file that is too big for the worker's 100 MB body limit."""
+    r2_upload.upload_file(path, key)
+
+
 def upload(ipa_path: str) -> str:
     run = latest_build_run()
     sha = run["head_sha"][:8]
     key = f"builds/u-sango2-{VERSION}-{BUILD}-{sha}/Sango2.ipa"
     size = os.path.getsize(ipa_path)
     say(f"uploading {size / 1_000_000:.1f} MB to R2 as {key}")
-    with open(ipa_path, "rb") as handle:
-        payload = handle.read()
-    request = urllib.request.Request(
-        f"{WORKER}/r2/upload?key={urllib.parse.quote(key)}",
-        data=payload,
-        headers={
-            "Content-Type": "application/octet-stream",
-            # Cloudflare answers 1010 ("access denied by browser signature")
-            # to clients that do not look like a browser.
-            "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                           "AppleWebKit/537.36 (KHTML, like Gecko) "
-                           "Chrome/131.0 Safari/537.36"),
-            "Accept": "*/*",
-        },
-        method="POST")
-    try:
-        with urllib.request.urlopen(request, timeout=1800) as response:
-            say(f"  worker: {response.status} {response.read().decode()[:200]}")
-    except urllib.error.HTTPError as error:
-        body = error.read().decode()[:300]
-        raise SystemExit(f"upload failed: {error.code} {body}")
+    r2_upload.upload_file(ipa_path, key, log=say)
     say(f"  staged at {PUBLIC_R2}/{key}")
     return key
 
@@ -360,5 +359,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    import urllib.parse  # noqa: E402  (used by upload)
     main()

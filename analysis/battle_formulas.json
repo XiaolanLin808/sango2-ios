@@ -1,0 +1,1981 @@
+{
+  "meta": {
+    "title": "Sango 2 (1.05+) - Battle simulation formulas",
+    "source_binary": "C:\\port\\sango2\\三国群英传2 原版修正版1.05+\\Sango2.exe",
+    "source_sha256": "dd50853c0c2878f2c20e4036620aeb7310570eb6c7bcaf5724cfe4b71ac763ec",
+    "analysis_tool": "REA MCP -> Ghidra 12.2 (ghidra provider)",
+    "analysis_profile": "cb7a46390d16939d0aa2f9af62f7ae5404894165c5e4d33a11aa873289028fe5",
+    "decompile_dump": "C:\\port\\sanguo\\analysis\\ghidra105_all\\functions\\*.c",
+    "method": "static analysis only - no screen capture, no runtime instrumentation",
+    "coordinate_system": "640x480 logical pixels, origin top-left, palette colours are DirectDraw RGB555"
+  },
+  "rng": {
+    "seeded_prng": {
+      "fn": "FUN_00450132",
+      "note": "raw 32-bit PRNG step; returns the new state"
+    },
+    "roll": {
+      "fn": "FUN_00450117",
+      "formula": "FUN_00450132() % n",
+      "range": "[0, n-1]"
+    }
+  },
+  "structures": {
+    "battle_side": {
+      "player_base": "0x4a8a60",
+      "enemy_base": "0x4b03a0",
+      "note": "the two static battle-side structs; `side` pointers are stored at unit+0x40",
+      "fields": {
+        "0x08": "int  x cell",
+        "0x0c": "int  y cell",
+        "0x10": "int  origin x cell",
+        "0x14": "int  origin y cell",
+        "0x1c": "uint accumulated movement cost (16.16 fixed point)",
+        "0x20": "int  unknown",
+        "0x28": "int  unknown",
+        "0x2c": "uint unit flags (bitmask, see unit_flags)",
+        "0x30": "uint unit flags 2",
+        "0x34": "int  action mode (4 = special state, 0x20 = animation playing)",
+        "0x38": "int  morale of the commanding general (士氣), 0..100",
+        "0x3c": "short fatigue of the commanding general (疲勞度), >= 0",
+        "0x40": "pointer to the owning battle side",
+        "0x44": "pointer to the opposing battle side",
+        "0x48": "pointer to the commanding general record",
+        "0x4c": "int  stamina / 氣力 meter, 0..120000",
+        "0x58": "int  total troops currently alive",
+        "0x5c": "int  copy of total troops (used for 必殺 thresholds)",
+        "0x60": "uint battle scenario id",
+        "0x68": "int  formation mode (1..4; see formation_placement)",
+        "0x70": "int  attack value = hit chance numerator (scale 300)",
+        "0x74": "int  counter increment value (set by WISE EXECUTE 41..43)",
+        "0x80": "uint side flags (bit 0x10 disables 必殺)",
+        "0x84": "uint skill-effect flags (see side_skill_flags)",
+        "0x88": "int  MP/TP recovery amount per 6000 accumulated",
+        "0x8c": "int  MP/TP recovery accumulator",
+        "0x90": "int  stamina-gain multiplier tier (see stamina_gain)",
+        "0x94": "int  current target unit id"
+      }
+    },
+    "unit": {
+      "note": "battle unit / sprite object; `unit+0x40` points at the owning side",
+      "fields": {
+        "0x08": "int  current x cell",
+        "0x0c": "int  current y cell",
+        "0x10": "int  x cell when the order was issued",
+        "0x14": "int  y cell when the order was issued",
+        "0x1c": "uint troop class bitmap (bit i = troop class i, 13 classes)",
+        "0x28": "uint flags 3",
+        "0x2c": "uint unit flags (bitmask, see unit_flags)",
+        "0x30": "uint flags 4",
+        "0x34": "uint fatigue/timer (0 = ready)",
+        "0x38": "int  attacks remaining / cooldown counter",
+        "0x3c": "uint misc timer",
+        "0x40": "pointer to owning battle side",
+        "0x44": "pointer to the unit that owns this one (general unit)",
+        "0x48": "pointer to the unit's general record",
+        "0x4c": "function pointer - battle event callback",
+        "0x8c": "uint state (1 = dead)",
+        "0x90": "int  animation counter"
+      },
+      "flags": {
+        "0x0001": "attacking / executing state (target cannot defend normally)",
+        "0x0004": "counter-attack state (uses the second troop table and grants a 2nd hit roll)",
+        "0x0800": "cannot be targeted by 必殺",
+        "0x2000": "cannot be selected as a target",
+        "0x4000": "special state - stamina drains instead of charging, different delay",
+        "0x8000": "cannot act this turn",
+        "0x10000": "ignore movement penalty",
+        "0x20000": "dead"
+      }
+    },
+    "general": {
+      "note": "general record (also reachable as side+0x48); magic ids are stored as bytes",
+      "fields": {
+        "0x10": "short max troops (步兵) capacity",
+        "0x12": "short current troops (步兵)",
+        "0x14": "short max skill points / TP (技力) capacity",
+        "0x16": "short current skill points / TP",
+        "0x2e": "short level",
+        "0x34": "short 武力 (attack stat)",
+        "0x36": "short 智力 (intellect stat)",
+        "0x38": "short 士氣 (morale), 0..100",
+        "0x3c": "short 疲勞度 (fatigue)",
+        "0x40": "short attack rating used for attack-range maths",
+        "0x42": "short hard cap for 步兵 count",
+        "0x44": "short 步兵數 (infantry count)",
+        "0x46": "short hard cap for 騎兵數 (cavalry count)",
+        "0x48": "short 騎兵數 (cavalry count)",
+        "0x50": "short cap",
+        "0x8b": "uint troop class bitmap (bit i = troop class i)",
+        "0x8f": "short troop type id (1..15), selects the battle sprite",
+        "0x99": "short sprite id A",
+        "0x9b": "short sprite id B",
+        "0x54..0x5b": "byte[8] MAGIC spell ids (MAGIC.INI [MAGIC] SCRIPT ids), one per slot - used by the battle-prep screen (FUN_00445603)",
+        "0x5c..0x63": "byte[8] WISE skill ids (MAGIC.INI [WISE] SEQUENCE 1..67), one per slot",
+        "0x64": "byte selected WISE slot index (FUN_004040f3 picks it, FUN_00406ae7 resolves it to a skill id)",
+        "0x91": "int general class (1 = 君主, 2 = 太守)",
+        "0x95": "uint flags, bit 0 = already acted this month",
+        "0xc7": "short CONSTANCY (堅定度, default 3)",
+        "0xd7": "pointer to the assigned city",
+        "0xcb": "pointer to the owning faction"
+      }
+    },
+    "magic_def": {
+      "table": "DAT_004a61a0",
+      "count": 128,
+      "stride": "0x16",
+      "parsed_from": "MAGIC.INI [MAGIC] sections (110 of them)",
+      "parser": "FUN_0042f3c8",
+      "fields": {
+        "0x00": "char* NAME",
+        "0x04": "char* TITLE",
+        "0x08": "ushort MP",
+        "0x0a": "ushort POWER (always 100 in MAGIC.INI)",
+        "0x0c": "ushort ATTACK (0..30)",
+        "0x0e": "ushort ATTRIB bitmask (from the Attrib string)",
+        "0x10": "ushort ACTIVE bitmask (from the Active string, 9 possible targets)",
+        "0x12": "uint SCRIPT (damage script id)"
+      },
+      "accessors": {
+        "name": "FUN_0040a34b",
+        "title": "FUN_0040a36c",
+        "mp": "FUN_0040a38e",
+        "power": "FUN_0040a3b1",
+        "attack": "FUN_0040a3d4",
+        "attrib": "FUN_0040a3f7",
+        "active": "FUN_0040a41a",
+        "script": "FUN_0040a46f"
+      }
+    },
+    "wise_def": {
+      "table": "DAT_004a61a8",
+      "count": 128,
+      "stride": "0x18",
+      "parsed_from": "MAGIC.INI [WISE] sections (67 of them)",
+      "parser": "FUN_0042f3c8 (second loop)",
+      "fields": {
+        "0x00": "char* NAME",
+        "0x04": "uint ATTRIB (0/1)",
+        "0x08": "uint ACTIVE (1/2/4/8 target mask)",
+        "0x0c": "uint Level (required general level, 120..490)",
+        "0x10": "uint Execute (effect id 1..67)",
+        "0x14": "uint WiseLevel (0..3)"
+      },
+      "accessors": {
+        "name_set": "FUN_0040a50f",
+        "name_get": "FUN_0040a52f",
+        "attrib_set": "FUN_0040a550",
+        "attrib_get": "FUN_0040a571",
+        "active_set": "FUN_0040a593",
+        "active_get": "FUN_0040a5b4",
+        "level_set": "FUN_0040a5d6",
+        "level_get": "FUN_0040a5f7",
+        "execute_set": "FUN_0040a619",
+        "execute_get": "FUN_0040a63a",
+        "wiselvl_set": "FUN_0040a65c",
+        "wiselvl_get": "FUN_0040a67d"
+      }
+    }
+  },
+  "grid": {
+    "bounds_fn": "FUN_0043af54",
+    "in_bounds": "0 <= x <= 0x46 (70) && 0 <= y <= 0x0d (13)",
+    "cells": {
+      "columns": 71,
+      "rows": 14
+    },
+    "cell_size_px": {
+      "w": 96,
+      "h": 72,
+      "hex": [
+        "0x60",
+        "0x48"
+      ]
+    },
+    "cell_centre_fn": "FUN_0043a4e0",
+    "cell_centre_formula": "px = cx * 96 + 48; py = cy * 72 + 36",
+    "px_to_cell_fn": "FUN_0043a51d",
+    "px_to_cell_formula": "cx = px / 96; cy = py / 72",
+    "occupancy_table": "DAT_004b3ca0 (row stride 0x11c, 71 columns per row)",
+    "occupancy_get_fn": "FUN_0043af7a",
+    "occupancy_get_formula": "unit = *(DAT_004b3ca0 + x*4 + y*0x11c)"
+  },
+  "formulas": {
+    "hit_chance": {
+      "fn": "FUN_0043d400",
+      "inputs": [
+        "attacker unit",
+        "target unit"
+      ],
+      "steps": [
+        "int chance = attacker.side[0x70];                 // attack value, scale 300",
+        "if ((target.flags & 0x0001) != 0)                 // target is mid-attack",
+        "    chance = 150 - (target.side.general[0x34] * 20) / 100;   // 150 - 武力/5",
+        "if (target.x != target.orderedX || target.y != target.orderedY)  // target moved since ordered",
+        "    chance = (chance * 2) / 3;",
+        "int roll = rand(300);",
+        "if (roll < chance) return HIT;",
+        "if ((attacker.flags & 0x0004) != 0) {             // counter-attack state",
+        "    roll = rand(300);",
+        "    if (roll < (chance * 2) / 3) return HIT;      // second chance at 2/3",
+        "}",
+        "return MISS;"
+      ],
+      "notes": [
+        "chance is a numerator over 300 (150 => 50%).",
+        "the 0x4000-flag variant FUN_0043d4cb is used by the flank/ambush attack path and uses 150 + 武力/2 or 150 + 智力/3 instead."
+      ]
+    },
+    "damage": {
+      "fn": "FUN_0043bae3",
+      "inputs": [
+        "side",
+        "target unit",
+        "magic id"
+      ],
+      "steps": [
+        "if (magicId == 0) return;",
+        "int troopLoss  = magicDef.MP;",
+        "int rawDamage  = (magicDef.POWER * 120000) / 100;   // POWER is 100 => 120000",
+        "if ((side.flags84 & 0x80) != 0)",
+        "    rawDamage = (rawDamage * side[0x88]) / 100;      // damage multiplier from WISE EXECUTE 61..63",
+        "target.troops = max(0, target.troops - troopLoss);",
+        "side.stamina  = max(0, side.stamina - rawDamage);    // side[0x4c]",
+        "if (magicDef.SCRIPT != 0) FUN_0043ba59(side, magicDef.SCRIPT, 0);   // extra script effect"
+      ],
+      "notes": [
+        "magic damage consumes the defender's reserve troops (general + 0x16) and the caster's stamina (side + 0x4c).",
+        "the normal (non-magic) attack damage is computed by FUN_0043ec54 - see formulas.normal_attack_damage."
+      ]
+    },
+    "normal_attack_damage": {
+      "fn": "FUN_0043ec54",
+      "called_from": "unit event dispatcher FUN_0043ef6d, event 0x10004 (hit landed), handler at VA 0x43f376",
+      "inputs": [
+        "defender sprite",
+        "attacker sprite"
+      ],
+      "steps": [
+        "if (defender == 0 || attacker == 0) return 0;",
+        "defenderUnit = defender[0x84];   // sprite + 0x84 = the battle unit",
+        "attackerUnit = attacker[0x84];",
+        "if (defenderUnit == 0 || attackerUnit == 0) return 0;",
+        "if ((defenderUnit.flags & 1) == 0) FATAL_ERROR(0x54);  // not a battle unit",
+        "if ((attackerUnit.flags & 1) != 0) {",
+        "    // normal battle unit: roll against the general's 武力",
+        "    general = attackerUnit.side[0x48];      // side + 0x48 = general",
+        "    atk    = (int)(short)general[0x34];      // 武力 STR",
+        "    half   = atk / 2;                       // truncating division",
+        "    damage = (Rand(atk - half) + half) / 10;",
+        "} else {",
+        "    // not a battle unit (world map army attacking a city)",
+        "    power  = attackerUnit.side[0x70];        // attack value",
+        "    if ((attackerUnit.flags & 4) != 0)",
+        "        power = (power * 120) / 100;",
+        "    damage = (power * 4) / 192;              // == power / 48",
+        "}",
+        "if (damage <= 1) damage = 1;",
+        "return damage;"
+      ],
+      "application": [
+        "defenderGeneral = defenderUnit.side[0x48];",
+        "defenderGeneral.troops = (short)(defenderGeneral.troops - damage);  // general + 0x12",
+        "if (defenderGeneral.troops <= 0) {",
+        "    defenderGeneral.troops = 0;",
+        "    defender.callback(defender, 0x10003, attacker);   // death event",
+        "} else {",
+        "    FUN_0043e1b(defender, 0x10);                        // hurt animation",
+        "}"
+      ],
+      "notes": [
+        "Rand(n) is FUN_00450117(n) = FUN_00450132() % n.",
+        "Battle unit flag bit 0 is set by FUN_00443498 (player) / FUN_00442efa (enemy) while the sides are created; bit 2 gives the 120% bonus.",
+        "The Smart Script path (SCRIPT\\MAGIC.SO -> Hurt -> native 293 ApplyDamage) uses event 0x1000e, whose handler at VA 0x43f41d subtracts the stored damage from the very same general + 0x12 pool; native 293 scales it by attackerGeneral[0x2e] (the general level)."
+      ]
+    },
+    "attack_value": {
+      "fn": "FUN_00443498 (player side) / FUN_00442efa (enemy side)",
+      "side_field": "side[0x70]",
+      "scale": 300,
+      "formula": "side[0x70] = 0; then add:",
+      "terms": [
+        {
+          "expr": "troopClassVsClass(attacker.general[0x8b], defender.general[0x8b])",
+          "fn": "FUN_00430766",
+          "table": "DAT_0048cd88 (13x13, signed percent)"
+        },
+        {
+          "expr": "terrainVsClass(attacker.general[0x8b], terrainId)",
+          "fn": "FUN_004307ae",
+          "table": "DAT_0048d030 (12x13, signed percent)"
+        },
+        {
+          "expr": "forceVsForce(forceA, forceB)",
+          "fn": "FUN_004307e5",
+          "table": "DAT_0048d2a0 (11x11, signed percent)"
+        },
+        {
+          "expr": "(commandBonus + 50) / 100",
+          "note": "commandBonus = battleSetup[0xc], stored x100 (15000 => 150)"
+        },
+        {
+          "expr": "(general[0x38] - 50) / 5",
+          "note": "morale contribution"
+        }
+      ],
+      "terrain_id": "DAT_004a6694 (0..11)",
+      "force_ids": {
+        "player": "DAT_004b4c2c",
+        "enemy": "DAT_004a8a30"
+      },
+      "panel_note": "WARINFO05 shows the same five numbers; the player column is drawn at panel+0x72 and the enemy column at panel+0x0c."
+    },
+    "stamina": {
+      "field": "side[0x4c]",
+      "max": 120000,
+      "full_check": {
+        "fn": "FUN_0043b887",
+        "returns_true_when": [
+          "unit != 0",
+          "DAT_004a6660 != 1",
+          "DAT_004a6664 != 1",
+          "(side.flags84 & 0x100) == 0",
+          "(side.flags80 & 0x10) == 0",
+          "side[0x4c] == 120000"
+        ]
+      },
+      "gain_fn": "FUN_0043e72e",
+      "gain_formula": "base = min(general[0x34] (武力), general[0x36] (智力)); if (side.flags84 & 0x20) apply tier multiplier:",
+      "gain_tiers": {
+        "1": "base * 130 / 100",
+        "2": "base * 150 / 100",
+        "3": "base * 200 / 100",
+        "-3": "base * 50 / 100",
+        "-2": "base * 66 / 100",
+        "-1": "base * 76 / 100"
+      },
+      "gain_applied_fn": "FUN_0043e964",
+      "gain_applied": "side[0x4c] += gain; clamp to 120000; then FUN_0043e847(side)",
+      "drain": "if the acting unit has flag 0x4000 then side[0x4c] -= 50",
+      "counter_gain": {
+        "fn": "FUN_004443e01",
+        "steps": [
+          "general[0x14] = 99",
+          "general[0x12] = min(general[0x12] + 1, general[0x10])",
+          "general[0x16] = min(general[0x16] + 1, general[0x14])",
+          "side[0x4c] = min(side[0x4c] + 1000, 120000)",
+          "if (side[0x4c] == 120000) {  // 必殺 available",
+          "    if (side[0x5c] < 51) FUN_0043ba59(side, 700, 0);",
+          "    else if (rand(16) == 0) {",
+          "        int magic = rand(120);",
+          "        if (magicDef[magic].SCRIPT != 0 && general.troops >= magicDef[magic].MP)",
+          "            FUN_0043bae3(side, general, magic);",
+          "    }",
+          "}"
+        ]
+      },
+      "resource_recovery": {
+        "fn": "FUN_0043e847",
+        "mp_branch": "if (side.flags84 & 0x01) { side[0x8c] += side[0x88]; if (side[0x8c] > 6000) { side[0x8c] -= 6000; general[0x12] = min(general[0x12] + 1, general[0x10]); } }",
+        "tp_branch": "if (side.flags84 & 0x02) { side[0x8c] += side[0x88]; if (side[0x8c] > 6000) { side[0x8c] -= 6000; general[0x16] = min(general[0x16] + 1, general[0x14]); } }"
+      }
+    },
+    "action_delay": {
+      "fn": "FUN_0043b574",
+      "steps": [
+        "unit[0x34] -= 1;",
+        "if (unit[0x34] < 1) {",
+        "    unit[0x34] = 0;",
+        "    if (unit[0x3c] == 0) {",
+        "        unit[0x34] = 40;                              // 0x28",
+        "        if ((unit.flags & 0x4000) != 0) {",
+        "            unit[0x34] = 46;                          // 0x2e",
+        "            unit[0x34] += (enemyRange - ownRange) * 2; // FUN_004429fd -> general[0x40]",
+        "        }",
+        "        return READY;",
+        "    } else {",
+        "        return enemySide.callback(enemySide, 0x1000d, 0);   // ask the enemy",
+        "    }",
+        "} else return WAIT;"
+      ]
+    },
+    "target_selection": {
+      "fn": "FUN_0043bca7",
+      "steps": [
+        "unit[0x38] -= 1;",
+        "if (unit[0x38] >= 1) return NO_TARGET;",
+        "if ((unit.flags & 0x4000) == 0) {",
+        "    dir = (rand() & 1) * 2 - 1;                       // -1 or +1",
+        "    for (attempt = 0; attempt < 2; attempt++) {",
+        "        int delta = FUN_0043bbe6(unit, dir);",
+        "        if (delta != 0) return delta;",
+        "        dir = -dir;",
+        "    }",
+        "} else {",
+        "    dir = (enemySide.flags2c == 0) ? 1 : -1;",
+        "    int delta = FUN_0043bbe6(unit, dir);",
+        "    if (delta != 0) return delta;",
+        "}"
+      ],
+      "adjacent_scan": {
+        "fn": "FUN_0043bbe6",
+        "steps": [
+          "for (distance = 1; distance <= unitCount; distance++) {",
+          "    x += dir;",
+          "    if (!FUN_0043af54(x, y)) break;",
+          "    target = FUN_0043af7a(x, y);",
+          "    if (target != 0 && (unit.flags & 0x2000) == 0 && target.side != unit.side) return distance * dir;",
+          "}"
+        ]
+      }
+    },
+    "movement_penalty": {
+      "fn": "FUN_0043cd48",
+      "steps": [
+        "if (side[0x34] == 8) return;",
+        "FUN_00422475(side);                                    // restore origin cell",
+        "if ((side.flags30 & 0x10000) == 0 && side[0x10] > 0)",
+        "    side[0x1c] -= 0x5000;                             // -20480 (16.16 fixed point)",
+        "else if (side[0x10] < 0)",
+        "    { side[0x10] = 0; side[0x1c] = 0; }"
+      ]
+    },
+    "formation_placement": {
+      "fn": "FUN_00442cb6",
+      "steps": [
+        "row = baseRow;",
+        "col = formationId + (200 - totalTroops) / 25;",
+        "mode adjustments (side[0x68]):",
+        "    1 -> col += 12",
+        "    2 -> col += 12",
+        "    3 -> col = formationId",
+        "    4 -> col = 34 - col",
+        "if (isPlayerSide) col = 71 - col;                    // mirror the player side",
+        "col is then clamped to 70 by the caller"
+      ]
+    },
+    "troop_sprite": {
+      "fn": "FUN_004428ca",
+      "formula": "if (troopTypeId-1 in 0..14 && index in 0..3) sprite = (isEnemy ? 800 : 600) + index + (troopTypeId-1)*4; else sprite = 600;"
+    },
+    "wise_effect_gate": {
+      "fn": "FUN_0044d3e0",
+      "formula": "returns 1 (effect allowed) when: (attribA == 1 && skillA == skillB) || (attribA == 3 && attribB == 3) || attribA == 2 || attribB == 2 || targetLevel < casterLevel; otherwise 1 when the level comparison fails"
+    }
+  },
+  "tables": {
+    "troop_class_vs_troop_class": {
+      "address": "0x48cd88",
+      "rows": 13,
+      "cols": 13,
+      "indexing": "row = first set bit of attacker troop-class bitmap, col = first set bit of defender bitmap",
+      "unit": "percent added to the attack value",
+      "antisymmetric": true,
+      "values": [
+        [
+          0,
+          -42,
+          -58,
+          44,
+          -47,
+          47,
+          21,
+          14,
+          -51,
+          -31,
+          22,
+          -8,
+          10
+        ],
+        [
+          42,
+          0,
+          -12,
+          -58,
+          -23,
+          -53,
+          60,
+          49,
+          27,
+          66,
+          44,
+          -52,
+          39
+        ],
+        [
+          58,
+          12,
+          0,
+          -66,
+          22,
+          -64,
+          63,
+          53,
+          -14,
+          68,
+          68,
+          -18,
+          -43
+        ],
+        [
+          -44,
+          58,
+          66,
+          0,
+          54,
+          8,
+          -56,
+          -36,
+          47,
+          -54,
+          28,
+          32,
+          -29
+        ],
+        [
+          47,
+          23,
+          -22,
+          -54,
+          0,
+          -48,
+          -26,
+          36,
+          13,
+          65,
+          37,
+          -45,
+          32
+        ],
+        [
+          -47,
+          53,
+          64,
+          -8,
+          48,
+          0,
+          -55,
+          -39,
+          39,
+          -67,
+          -24,
+          56,
+          -32
+        ],
+        [
+          -21,
+          -60,
+          -63,
+          56,
+          26,
+          55,
+          0,
+          8,
+          42,
+          16,
+          33,
+          -18,
+          6
+        ],
+        [
+          -14,
+          -49,
+          -53,
+          36,
+          -36,
+          39,
+          -8,
+          0,
+          -41,
+          17,
+          -62,
+          -10,
+          30
+        ],
+        [
+          51,
+          -27,
+          14,
+          -47,
+          -13,
+          -39,
+          -42,
+          41,
+          0,
+          64,
+          41,
+          -28,
+          36
+        ],
+        [
+          31,
+          -66,
+          -68,
+          54,
+          -65,
+          67,
+          -16,
+          -17,
+          -64,
+          0,
+          21,
+          8,
+          26
+        ],
+        [
+          -22,
+          -44,
+          -68,
+          -28,
+          -37,
+          24,
+          -33,
+          62,
+          -41,
+          -21,
+          0,
+          -24,
+          56
+        ],
+        [
+          8,
+          52,
+          18,
+          -32,
+          45,
+          -56,
+          18,
+          10,
+          28,
+          -8,
+          24,
+          0,
+          12
+        ],
+        [
+          -10,
+          -39,
+          43,
+          29,
+          -32,
+          32,
+          -6,
+          -30,
+          -36,
+          -26,
+          -56,
+          -12,
+          0
+        ]
+      ]
+    },
+    "terrain_vs_troop_class": {
+      "address": "0x48d030",
+      "rows": 12,
+      "cols": 13,
+      "indexing": "row = terrain id (0..11), col = troop class index",
+      "unit": "percent added to the attack value",
+      "values": [
+        [
+          0,
+          0,
+          0,
+          10,
+          0,
+          0,
+          0,
+          -8,
+          0,
+          -5,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          10,
+          0,
+          0,
+          0,
+          -8,
+          0,
+          -5,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          10,
+          0,
+          0,
+          0,
+          -8,
+          0,
+          -5,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          -2,
+          -5,
+          25,
+          -5,
+          15,
+          5,
+          -24,
+          -5,
+          0,
+          0,
+          10,
+          6
+        ],
+        [
+          2,
+          15,
+          13,
+          4,
+          9,
+          6,
+          -6,
+          12,
+          13,
+          -5,
+          6,
+          3,
+          5
+        ],
+        [
+          3,
+          13,
+          12,
+          5,
+          10,
+          6,
+          -9,
+          7,
+          12,
+          -4,
+          5,
+          3,
+          5
+        ],
+        [
+          7,
+          -8,
+          -3,
+          -15,
+          -5,
+          -11,
+          4,
+          12,
+          -6,
+          13,
+          7,
+          -5,
+          -11
+        ],
+        [
+          5,
+          -4,
+          -3,
+          -25,
+          -10,
+          -12,
+          4,
+          10,
+          -9,
+          11,
+          14,
+          -10,
+          -13
+        ],
+        [
+          -14,
+          -7,
+          -6,
+          -21,
+          11,
+          -11,
+          -18,
+          14,
+          6,
+          24,
+          -10,
+          -8,
+          12
+        ],
+        [
+          -8,
+          -6,
+          -7,
+          -5,
+          -10,
+          -5,
+          12,
+          -15,
+          -10,
+          -25,
+          -14,
+          -5,
+          -12
+        ],
+        [
+          3,
+          0,
+          0,
+          10,
+          0,
+          7,
+          4,
+          0,
+          0,
+          0,
+          2,
+          5,
+          7
+        ],
+        [
+          0,
+          0,
+          0,
+          12,
+          0,
+          5,
+          2,
+          -9,
+          0,
+          -9,
+          -9,
+          7,
+          0
+        ]
+      ],
+      "terrain_source": "SANGO.INI [TERRAIN] sections, Sequence = 0..11"
+    },
+    "force_vs_force": {
+      "address": "0x48d2a0",
+      "rows": 11,
+      "cols": 11,
+      "indexing": "row = force id A, col = force id B (both 0..10)",
+      "unit": "percent added to the attack value",
+      "values": [
+        [
+          0,
+          7,
+          -18,
+          19,
+          13,
+          -6,
+          23,
+          -23,
+          -15,
+          7,
+          25
+        ],
+        [
+          -7,
+          0,
+          -12,
+          22,
+          21,
+          6,
+          12,
+          -24,
+          -18,
+          -6,
+          25
+        ],
+        [
+          18,
+          12,
+          0,
+          -19,
+          -11,
+          25,
+          -25,
+          -7,
+          6,
+          8,
+          25
+        ],
+        [
+          -19,
+          -22,
+          19,
+          0,
+          -5,
+          -11,
+          3,
+          15,
+          20,
+          -5,
+          25
+        ],
+        [
+          -13,
+          -21,
+          11,
+          5,
+          0,
+          -18,
+          -6,
+          24,
+          19,
+          -5,
+          25
+        ],
+        [
+          6,
+          -6,
+          -25,
+          11,
+          18,
+          0,
+          23,
+          -10,
+          -17,
+          6,
+          25
+        ],
+        [
+          -23,
+          -12,
+          25,
+          -3,
+          6,
+          -23,
+          0,
+          14,
+          15,
+          -6,
+          25
+        ],
+        [
+          23,
+          24,
+          7,
+          -15,
+          -24,
+          10,
+          -14,
+          0,
+          -12,
+          7,
+          25
+        ],
+        [
+          15,
+          18,
+          -6,
+          -20,
+          -19,
+          17,
+          -15,
+          12,
+          0,
+          -6,
+          25
+        ],
+        [
+          -7,
+          6,
+          -8,
+          5,
+          5,
+          -6,
+          6,
+          -7,
+          6,
+          0,
+          25
+        ],
+        [
+          -25,
+          -25,
+          -25,
+          -25,
+          -25,
+          -25,
+          -25,
+          -25,
+          -25,
+          -25,
+          0
+        ]
+      ]
+    },
+    "formation_table": {
+      "address": "0x485db2",
+      "count": 33,
+      "stride": "0xc",
+      "columns": [
+        "formationId",
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "note": "first short is the formation id consumed by FUN_00442cb6; rows are Big5 formation names (方 圓 錐 雁 玄 魚 鉤) in the scenario files",
+      "values": [
+        [
+          9,
+          60,
+          140,
+          0,
+          0,
+          0
+        ],
+        [
+          9,
+          150,
+          50,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          140,
+          60,
+          0,
+          0,
+          0
+        ],
+        [
+          9,
+          40,
+          42,
+          40,
+          40,
+          38
+        ],
+        [
+          15,
+          60,
+          90,
+          0,
+          0,
+          50
+        ],
+        [
+          14,
+          140,
+          60,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          54,
+          70,
+          38,
+          38,
+          0
+        ],
+        [
+          8,
+          108,
+          92,
+          0,
+          0,
+          0
+        ],
+        [
+          11,
+          20,
+          180,
+          0,
+          0,
+          0
+        ],
+        [
+          23,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          26,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          23,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          20,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          24,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          20,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          25,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          27,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          14,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          24,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          26,
+          20,
+          180,
+          0,
+          0,
+          0
+        ],
+        [
+          23,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          26,
+          140,
+          60,
+          0,
+          0,
+          0
+        ],
+        [
+          7,
+          60,
+          140,
+          0,
+          0,
+          0
+        ],
+        [
+          7,
+          150,
+          50,
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          140,
+          60,
+          0,
+          0,
+          0
+        ],
+        [
+          7,
+          40,
+          42,
+          40,
+          40,
+          38
+        ],
+        [
+          6,
+          60,
+          90,
+          0,
+          0,
+          50
+        ],
+        [
+          4,
+          140,
+          60,
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          54,
+          70,
+          38,
+          38,
+          0
+        ],
+        [
+          6,
+          108,
+          92,
+          0,
+          0,
+          0
+        ],
+        [
+          7,
+          20,
+          180,
+          0,
+          0,
+          0
+        ],
+        [
+          23,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          26,
+          0,
+          0,
+          24888,
+          72,
+          24896
+        ]
+      ]
+    },
+    "troop_class_records": {
+      "address": "0x4862b8",
+      "count": 13,
+      "stride": "0x38",
+      "accessor_map": {
+        "0x04": "FUN_004066ad(bitmap, 0) - infantry count",
+        "0x08": "FUN_004066ad(bitmap, 1) - cavalry count",
+        "0x10": "FUN_00406499(bitmap, 0) - infantry template id",
+        "0x14": "FUN_00406499(bitmap, 1) / FUN_00406501(bitmap, 0) - cavalry template id",
+        "0x18": "FUN_00406569(bitmap, 0) - stat A",
+        "0x22": "FUN_00406569(bitmap, 1) - stat A (second variant)",
+        "0x20": "FUN_00406717(bitmap, 0, 0) - attacks per turn",
+        "0x24": "FUN_00406717(bitmap, 0, 1) - attacks per turn (critical)",
+        "0x28": "FUN_00406717(bitmap, 1, 0) - attacks per turn (counter)",
+        "0x2c": "FUN_00406717(bitmap, 1, 1) - attacks per turn (counter + critical)"
+      },
+      "records": [
+        {
+          "f04_infantryCount": 1,
+          "f08_cavalryCount": 1,
+          "f0c": 1,
+          "f10_infantryTemplate": 100,
+          "f14_cavalryTemplate": 140,
+          "f18_statA": 180,
+          "f1c": 0,
+          "f20_atkCount": 1,
+          "f24_atkCountCrit": 1,
+          "f28_atkCountCounter": 1,
+          "f2c_atkCountCounterCrit": 1
+        },
+        {
+          "f04_infantryCount": 1,
+          "f08_cavalryCount": 1,
+          "f0c": 1,
+          "f10_infantryTemplate": 101,
+          "f14_cavalryTemplate": 141,
+          "f18_statA": 185,
+          "f1c": 0,
+          "f20_atkCount": 1,
+          "f24_atkCountCrit": 1,
+          "f28_atkCountCounter": 1,
+          "f2c_atkCountCounterCrit": 1
+        },
+        {
+          "f04_infantryCount": 1,
+          "f08_cavalryCount": 1,
+          "f0c": 1,
+          "f10_infantryTemplate": 102,
+          "f14_cavalryTemplate": 142,
+          "f18_statA": 182,
+          "f1c": 0,
+          "f20_atkCount": 1,
+          "f24_atkCountCrit": 1,
+          "f28_atkCountCounter": 1,
+          "f2c_atkCountCounterCrit": 1
+        },
+        {
+          "f04_infantryCount": 99,
+          "f08_cavalryCount": 99,
+          "f0c": 1,
+          "f10_infantryTemplate": 103,
+          "f14_cavalryTemplate": 143,
+          "f18_statA": 183,
+          "f1c": 500,
+          "f20_atkCount": 3,
+          "f24_atkCountCrit": 2,
+          "f28_atkCountCounter": 3,
+          "f2c_atkCountCounterCrit": 2
+        },
+        {
+          "f04_infantryCount": 1,
+          "f08_cavalryCount": 6,
+          "f0c": 1,
+          "f10_infantryTemplate": 104,
+          "f14_cavalryTemplate": 144,
+          "f18_statA": 185,
+          "f1c": 502,
+          "f20_atkCount": 1,
+          "f24_atkCountCrit": 1,
+          "f28_atkCountCounter": 2,
+          "f2c_atkCountCounterCrit": 1
+        },
+        {
+          "f04_infantryCount": 16,
+          "f08_cavalryCount": 24,
+          "f0c": 2,
+          "f10_infantryTemplate": 105,
+          "f14_cavalryTemplate": 145,
+          "f18_statA": 0,
+          "f1c": 501,
+          "f20_atkCount": 2,
+          "f24_atkCountCrit": 1,
+          "f28_atkCountCounter": 2,
+          "f2c_atkCountCounterCrit": 1
+        },
+        {
+          "f04_infantryCount": 1,
+          "f08_cavalryCount": 1,
+          "f0c": 2,
+          "f10_infantryTemplate": 106,
+          "f14_cavalryTemplate": 146,
+          "f18_statA": 0,
+          "f1c": 0,
+          "f20_atkCount": 1,
+          "f24_atkCountCrit": 1,
+          "f28_atkCountCounter": 1,
+          "f2c_atkCountCounterCrit": 1
+        },
+        {
+          "f04_infantryCount": 1,
+          "f08_cavalryCount": 1,
+          "f0c": 2,
+          "f10_infantryTemplate": 107,
+          "f14_cavalryTemplate": 147,
+          "f18_statA": 0,
+          "f1c": 0,
+          "f20_atkCount": 1,
+          "f24_atkCountCrit": 1,
+          "f28_atkCountCounter": 1,
+          "f2c_atkCountCounterCrit": 1
+        },
+        {
+          "f04_infantryCount": 1,
+          "f08_cavalryCount": 1,
+          "f0c": 2,
+          "f10_infantryTemplate": 108,
+          "f14_cavalryTemplate": 148,
+          "f18_statA": 0,
+          "f1c": 0,
+          "f20_atkCount": 1,
+          "f24_atkCountCrit": 1,
+          "f28_atkCountCounter": 1,
+          "f2c_atkCountCounterCrit": 1
+        },
+        {
+          "f04_infantryCount": 1,
+          "f08_cavalryCount": 1,
+          "f0c": 1,
+          "f10_infantryTemplate": 109,
+          "f14_cavalryTemplate": 149,
+          "f18_statA": 181,
+          "f1c": 0,
+          "f20_atkCount": 1,
+          "f24_atkCountCrit": 1,
+          "f28_atkCountCounter": 1,
+          "f2c_atkCountCounterCrit": 1
+        },
+        {
+          "f04_infantryCount": 1,
+          "f08_cavalryCount": 1,
+          "f0c": 1,
+          "f10_infantryTemplate": 110,
+          "f14_cavalryTemplate": 150,
+          "f18_statA": 183,
+          "f1c": 0,
+          "f20_atkCount": 1,
+          "f24_atkCountCrit": 1,
+          "f28_atkCountCounter": 1,
+          "f2c_atkCountCounterCrit": 1
+        },
+        {
+          "f04_infantryCount": 99,
+          "f08_cavalryCount": 1,
+          "f0c": 3,
+          "f10_infantryTemplate": 111,
+          "f14_cavalryTemplate": 151,
+          "f18_statA": 181,
+          "f1c": 503,
+          "f20_atkCount": 3,
+          "f24_atkCountCrit": 2,
+          "f28_atkCountCounter": 1,
+          "f2c_atkCountCounterCrit": 1
+        },
+        {
+          "f04_infantryCount": 1,
+          "f08_cavalryCount": 1,
+          "f0c": 3,
+          "f10_infantryTemplate": 112,
+          "f14_cavalryTemplate": 152,
+          "f18_statA": 184,
+          "f1c": 0,
+          "f20_atkCount": 1,
+          "f24_atkCountCrit": 1,
+          "f28_atkCountCounter": 1,
+          "f2c_atkCountCounterCrit": 1
+        }
+      ]
+    },
+    "troop_class_matrix_5x5": {
+      "address": "0x48eae8",
+      "indexing": "row = (general[0x8f] / 10), col = FUN_004429ac(general)",
+      "note": "returns sprite/appearance ids 320..336; the only caller (FUN_0043db9a) discards the result, so it is a lookup helper rather than a multiplier",
+      "values": [
+        [
+          320,
+          321,
+          323,
+          335,
+          336
+        ],
+        [
+          320,
+          322,
+          324,
+          335,
+          336
+        ],
+        [
+          325,
+          326,
+          328,
+          335,
+          336
+        ],
+        [
+          325,
+          327,
+          329,
+          335,
+          336
+        ],
+        [
+          330,
+          331,
+          333,
+          335,
+          336
+        ]
+      ]
+    }
+  },
+  "wise_execute_effects": {
+    "dispatcher": "FUN_0044d450",
+    "switch_key": "WiseDef[0x10] (the INI `Execute` value), case = value - 1",
+    "scope": {
+      "ownSide": "local_1c (the acting side)",
+      "enemySide": "local_14 (the opposing side)",
+      "ownGeneral": "local_28",
+      "enemyGeneral": "local_10"
+    },
+    "effects": [
+      {
+        "id": 1,
+        "text": "敵方士氣下降%d點",
+        "effect": "enemyGeneral[0x38] -= 15 (min 0)"
+      },
+      {
+        "id": 2,
+        "text": "敵方士氣下降%d點",
+        "effect": "enemyGeneral[0x38] -= 25 (min 0)"
+      },
+      {
+        "id": 3,
+        "text": "敵方士氣下降%d點",
+        "effect": "enemyGeneral[0x38] -= 40 (min 0)"
+      },
+      {
+        "id": 4,
+        "text": "我方士氣上昇%d點",
+        "effect": "ownGeneral[0x38] += 15 (max 100)"
+      },
+      {
+        "id": 5,
+        "text": "我方士氣上昇%d點",
+        "effect": "ownGeneral[0x38] += 25 (max 100)"
+      },
+      {
+        "id": 6,
+        "text": "我方士氣上昇%d點",
+        "effect": "ownGeneral[0x38] += 40 (max 100)"
+      },
+      {
+        "id": 7,
+        "text": "敵方陣型潰散",
+        "effect": "FUN_0043a0f6(enemy, FUN_00429dd8(0x400)) - the enemy formation id is replaced"
+      },
+      {
+        "id": 8,
+        "text": "我方使用太公陣型",
+        "effect": "FUN_0043a0f6(own, FUN_00429dd8(0x200)); param_2[0x10] = 0"
+      },
+      {
+        "id": 9,
+        "text": "敵將疲勞度增加",
+        "effect": "param_3[0x34] |= 0x1000; param_3[0x38] += 1"
+      },
+      {
+        "id": 10,
+        "text": "敵將疲勞度增加",
+        "effect": "param_3[0x34] |= 0x1000; param_3[0x38] += 2"
+      },
+      {
+        "id": 11,
+        "text": "敵將疲勞度增加",
+        "effect": "param_3[0x34] |= 0x1000; param_3[0x38] += 3"
+      },
+      {
+        "id": 12,
+        "text": "我方疲勞度減少",
+        "effect": "param_2[0x34] |= 0x1000; param_2[0x38] -= 1"
+      },
+      {
+        "id": 13,
+        "text": "我方疲勞度減少",
+        "effect": "param_2[0x34] |= 0x1000; param_2[0x38] -= 2"
+      },
+      {
+        "id": 14,
+        "text": "我方疲勞度減少",
+        "effect": "param_2[0x34] |= 0x1000; param_2[0x38] -= 3"
+      },
+      {
+        "id": 15,
+        "text": "武將體力增加%d點",
+        "effect": "delta = ownGeneral[0x10] * 20 / 100; ownGeneral[0x10] += delta; ownGeneral[0x12] += delta (clamped to ownGeneral[0x10])"
+      },
+      {
+        "id": 16,
+        "text": "武將體力增加%d點",
+        "effect": "same as 15 but 35 %"
+      },
+      {
+        "id": 17,
+        "text": "武將體力增加%d點",
+        "effect": "same as 15 but 50 %"
+      },
+      {
+        "id": 18,
+        "text": "武將技力增加%d點",
+        "effect": "delta = ownGeneral[0x14] * 25 / 100; ownGeneral[0x14] += delta; ownGeneral[0x16] += delta (clamped to ownGeneral[0x14])"
+      },
+      {
+        "id": 19,
+        "text": "武將技力增加%d點",
+        "effect": "same as 18 but 40 %"
+      },
+      {
+        "id": 20,
+        "text": "武將技力增加%d點",
+        "effect": "same as 18 but 60 %"
+      },
+      {
+        "id": 21,
+        "text": "我方士兵攻擊力上昇%d",
+        "effect": "ownSide[0x70] += 10"
+      },
+      {
+        "id": 22,
+        "text": "我方士兵攻擊力上昇%d",
+        "effect": "ownSide[0x70] += 20"
+      },
+      {
+        "id": 23,
+        "text": "我方士兵攻擊力上昇%d",
+        "effect": "ownSide[0x70] += 30"
+      },
+      {
+        "id": 24,
+        "text": "我方士兵防禦力上昇%d",
+        "effect": "enemySide[0x70] -= 10  (original string says 我方 - a known upstream text/label mismatch)"
+      },
+      {
+        "id": 25,
+        "text": "我方士兵防禦力上昇%d",
+        "effect": "enemySide[0x70] -= 20  (label mismatch as above)"
+      },
+      {
+        "id": 26,
+        "text": "我方士兵防禦力上昇%d",
+        "effect": "enemySide[0x70] -= 30  (label mismatch as above)"
+      },
+      {
+        "id": 27,
+        "text": "敵方攻擊力降%2d  禦力降%d",
+        "effect": "ownSide[0x70] += 5; enemySide[0x70] -= 5"
+      },
+      {
+        "id": 28,
+        "text": "敵方攻擊力降%2d  禦力降%d",
+        "effect": "ownSide[0x70] += 10; enemySide[0x70] -= 10"
+      },
+      {
+        "id": 29,
+        "text": "敵方攻擊力降%2d  禦力降%d",
+        "effect": "ownSide[0x70] += 15; enemySide[0x70] -= 15"
+      },
+      {
+        "id": 30,
+        "text": "敵將忠誠度降低%d",
+        "effect": "enemyGeneral[0x3c] -= 8 (min 0)   [field is the enemy general fatigue/loyalty slot]"
+      },
+      {
+        "id": 31,
+        "text": "敵將忠誠度降低%d",
+        "effect": "enemyGeneral[0x3c] -= 15 (min 0)"
+      },
+      {
+        "id": 32,
+        "text": "敵將忠誠度降低%d",
+        "effect": "enemyGeneral[0x3c] -= 25 (min 0)"
+      },
+      {
+        "id": 33,
+        "text": "策略失敗!! / 說服敵將投靠我方",
+        "effect": "rand(3)==0 then checks enemyGeneral level >= 0x5b and count < 6, then FUN_00404344(ownGeneral[0xcb], enemyGeneral); success => enemySide[0x84] |= 0x400"
+      },
+      {
+        "id": 34,
+        "text": "成功",
+        "effect": "message only"
+      },
+      {
+        "id": 35,
+        "text": "武將體力自動恢復",
+        "effect": "ownSide[0x84] |= 0x01; ownSide[0x88] = 40; ownSide[0x8c] = 0"
+      },
+      {
+        "id": 36,
+        "text": "武將體力自動恢復",
+        "effect": "ownSide[0x84] |= 0x01; ownSide[0x88] = 60; ownSide[0x8c] = 0"
+      },
+      {
+        "id": 37,
+        "text": "武將體力自動恢復",
+        "effect": "ownSide[0x84] |= 0x01; ownSide[0x88] = 80; ownSide[0x8c] = 0"
+      },
+      {
+        "id": 38,
+        "text": "武將技力自動恢復",
+        "effect": "ownSide[0x84] |= 0x02; ownSide[0x88] = 30; ownSide[0x8c] = 0"
+      },
+      {
+        "id": 39,
+        "text": "武將技力自動恢復",
+        "effect": "ownSide[0x84] |= 0x02; ownSide[0x88] = 50; ownSide[0x8c] = 0"
+      },
+      {
+        "id": 40,
+        "text": "武將技力自動恢復",
+        "effect": "ownSide[0x84] |= 0x02; ownSide[0x88] = 70; ownSide[0x8c] = 0"
+      },
+      {
+        "id": 41,
+        "text": "武將攻擊力上昇%d",
+        "effect": "ownSide[0x84] |= 0x200; ownSide[0x74] = 10"
+      },
+      {
+        "id": 42,
+        "text": "武將攻擊力上昇%d",
+        "effect": "ownSide[0x84] |= 0x200; ownSide[0x74] = 15"
+      },
+      {
+        "id": 43,
+        "text": "武將攻擊力上昇%d",
+        "effect": "ownSide[0x84] |= 0x200; ownSide[0x74] = 20"
+      },
+      {
+        "id": 44,
+        "text": "敵方無法退兵 / 敵將騎%s，破解我方埋伏。",
+        "effect": "if (!FUN_0040918a(enemyGeneral)) enemySide[0x84] |= 0x04"
+      },
+      {
+        "id": 45,
+        "text": "武將可以後退",
+        "effect": "ownSide[0x84] |= 0x08"
+      },
+      {
+        "id": 46,
+        "text": "士兵可以保護主將",
+        "effect": "ownSide[0x84] |= 0x10"
+      },
+      {
+        "id": 47,
+        "text": "我方包圍敵方",
+        "effect": "ownSide[0x68] = 3; enemySide[0x68] = 2; param_2[0x10] = 2"
+      },
+      {
+        "id": 48,
+        "text": "我方偷襲敵方成功",
+        "effect": "enemySide[0x68] = 4"
+      },
+      {
+        "id": 49,
+        "text": "我方逼近敵方成功",
+        "effect": "ownSide[0x68] = 1"
+      },
+      {
+        "id": 50,
+        "text": "武將集氣增快%d%%",
+        "effect": "ownSide[0x84] |= 0x20; ownSide[0x90] += 1"
+      },
+      {
+        "id": 51,
+        "text": "武將集氣增快%d%%",
+        "effect": "ownSide[0x84] |= 0x20; ownSide[0x90] += 2"
+      },
+      {
+        "id": 52,
+        "text": "武將集氣增快%d%%",
+        "effect": "ownSide[0x84] |= 0x20; ownSide[0x90] += 3"
+      },
+      {
+        "id": 53,
+        "text": "經驗值增加%d%%",
+        "effect": "param_2[0x34] |= 0x2000; param_2[0x3c] = 30"
+      },
+      {
+        "id": 54,
+        "text": "經驗值增加%d%%",
+        "effect": "param_2[0x34] |= 0x2000; param_2[0x3c] = 50"
+      },
+      {
+        "id": 55,
+        "text": "經驗值增加%d%%",
+        "effect": "param_2[0x34] |= 0x2000; param_2[0x3c] = 100"
+      },
+      {
+        "id": 56,
+        "text": "武將可以隨時撤退",
+        "effect": "ownSide[0x84] |= 0x40"
+      },
+      {
+        "id": 57,
+        "text": "化解敵方軍師策略",
+        "effect": "message only"
+      },
+      {
+        "id": 58,
+        "text": "敵方士兵逃走%d人",
+        "effect": "enemyGeneral[0x44] -= enemyGeneral[0x44] * 10 / 100; enemyGeneral[0x48] -= enemyGeneral[0x48] * 10 / 100 (min 0)"
+      },
+      {
+        "id": 59,
+        "text": "敵方士兵逃走%d人",
+        "effect": "same as 58 but 15 %"
+      },
+      {
+        "id": 60,
+        "text": "敵方士兵逃走%d人",
+        "effect": "same as 58 but 25 %"
+      },
+      {
+        "id": 61,
+        "text": "施武將技所需氣力減少",
+        "effect": "ownSide[0x84] |= 0x80; ownSide[0x88] = 66"
+      },
+      {
+        "id": 62,
+        "text": "施武將技所需氣力減少",
+        "effect": "ownSide[0x84] |= 0x80; ownSide[0x88] = 50"
+      },
+      {
+        "id": 63,
+        "text": "施武將技所需氣力減少",
+        "effect": "ownSide[0x84] |= 0x80; ownSide[0x88] = 25"
+      },
+      {
+        "id": 64,
+        "text": "敵將無法使用武將技 / 策略失敗!!",
+        "effect": "rand(3)==0 => enemySide[0x84] |= 0x100"
+      },
+      {
+        "id": 65,
+        "text": "敵將集氣減慢%d%%",
+        "effect": "enemySide[0x84] |= 0x20; enemySide[0x90] -= 1"
+      },
+      {
+        "id": 66,
+        "text": "敵將集氣減慢%d%%",
+        "effect": "enemySide[0x84] |= 0x20; enemySide[0x90] -= 2"
+      },
+      {
+        "id": 67,
+        "text": "敵將集氣減慢%d%%",
+        "effect": "enemySide[0x84] |= 0x20; enemySide[0x90] -= 3"
+      }
+    ],
+    "fallback_text": {
+      "address": "0x491bb8",
+      "text": "策略失敗!!"
+    }
+  },
+  "events": {
+    "message_dispatcher": "FUN_0043ddc8",
+    "event_codes": {
+      "0x10000": "attack: +/-1 to the attack-direction flag",
+      "0x10001": "walk",
+      "0x10002": "wait",
+      "0x10003": "death / finish (FUN_00421e1b(state, 0x20))",
+      "0x10004": "hit landed",
+      "0x10007": "attack resolved (param3 bit0 = hit)",
+      "0x1000a": "miss",
+      "0x1000c": "counter request",
+      "0x1000d": "enemy asks for the action delay"
+    },
+    "hit_wrappers": {
+      "FUN_0043d686": "target at param_1[8]+delta, param_1[0xc]; fires 0x10004 / 0x1000a",
+      "FUN_0043d862": "straight hit roll via FUN_0043d400",
+      "FUN_0043d9c0": "hit roll without emitting an event",
+      "FUN_0043d76c": "flank / ambush hit using FUN_0043d4cb"
+    },
+    "round_tick": {
+      "fn": "FUN_0043d125",
+      "note": "per-side tick: decrement timers, pick a target, roll the hit, emit 0x10007, advance the order"
+    }
+  },
+  "side_skill_flags": {
+    "0x01": "MP (troops) auto recovery - rate in side[0x88]",
+    "0x02": "TP (skill points) auto recovery - rate in side[0x88]",
+    "0x04": "enemy cannot retreat",
+    "0x08": "general may retreat",
+    "0x10": "soldiers protect the commander",
+    "0x20": "stamina gain multiplier active - tier in side[0x90]",
+    "0x40": "general may withdraw at any time",
+    "0x80": "damage multiplier active - value in side[0x88]",
+    "0x100": "enemy general cannot use WISE skills",
+    "0x200": "general attack bonus - amount in side[0x74]",
+    "0x400": "enemy general has been won over"
+  },
+  "palette": {
+    "format": "DirectDraw 16-bit RGB565 (red in the high bits) - the same layout the .SHP pixel format uses",
+    "colours": {
+      "0xffff": {
+        "rgb": [
+          255,
+          255,
+          255
+        ],
+        "use": "normal text / highlights"
+      },
+      "0x8410": {
+        "rgb": [
+          131,
+          129,
+          131
+        ],
+        "use": "text shadow / borders"
+      },
+      "0xf904": {
+        "rgb": [
+          255,
+          32,
+          32
+        ],
+        "use": "selected text"
+      },
+      "0x8082": {
+        "rgb": [
+          131,
+          16,
+          16
+        ],
+        "use": "selected text shadow"
+      },
+      "0x2104": {
+        "rgb": [
+          32,
+          32,
+          32
+        ],
+        "use": "second-level text shadow"
+      },
+      "0x8f": {
+        "rgb": [
+          0,
+          16,
+          123
+        ],
+        "use": "screen background fill colour (DAT_0048cd2c)"
+      },
+      "0x0090": {
+        "rgb": [
+          0,
+          16,
+          131
+        ],
+        "use": "panel fill colour on the world map"
+      }
+    },
+    "decode": "r = (v >> 11) & 0x1f, g = (v >> 5) & 0x3f, b = v & 0x1f"
+  },
+  "open_questions": [
+    "general[0x54..0x5b] hold the 8 MAGIC spell ids and general[0x5c..0x63] the 8 WISE skill ids (both verified: FUN_00445603 and FUN_004040f3/FUN_00406ae7); FUN_004429ac reads bytes +0x55/+0x56/+0x57 of the same record as a weapon class, but its only caller discards the result.",
+    "The semantic names of the 13 troop classes (DAT_004862b8) and the 11 force ids are not yet mapped to the Chinese troop names used in the scenario files (刀 弓 飛 籐 ...).",
+    "DAT_00448e4d0 (the base formation row) and the meaning of the 0x1c mode ids used by FUN_00442cb6 need one more pass through the battle-prep screen code.",
+    "The exact rounding of the 11 float opcodes of the Smart Script VM (x87 FPU) has not been verified."
+  ]
+}

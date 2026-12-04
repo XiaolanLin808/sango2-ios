@@ -30,10 +30,14 @@ from shp import Shp  # noqa: E402
 
 
 def rgb565(v: int):
-    """Decode one 16-bit pixel (the TLHS words are RGB565, see shp_decode.py)."""
+    """Decode one 16-bit pixel (the TLHS words are RGB565, see shp_decode.py).
+
+    The game narrows them down to five bits per channel for its 555 surface,
+    so the blue channel is kept as it is.
+    """
     r = (v >> 11) & 0x1F
     g = (v >> 6) & 0x1F
-    b = (v >> 1) & 0x1F
+    b = v & 0x1F
     return (r * 255 // 31, g * 255 // 31, b * 255 // 31)
 
 

@@ -1,0 +1,1698 @@
+{
+ "meta": {
+  "title": "Smart Script VM (.SO) recovered specification",
+  "source_binary": "Sango2.exe (1.05+ release)",
+  "source_sha256": "dd50853c0c2878f2c20e4036620aeb7310570eb6c7bcaf5724cfe4b71ac763ec",
+  "analysis_tool": "REA MCP (Ghidra 12.2 provider)",
+  "analysis_profile": "cb7a46390d16939d0aa2f9af62f7ae5404894165c5e4d33a11aa873289028fe5",
+  "decompile_dump": "analysis/ghidra105_all/functions",
+  "handler_disassembly": "analysis/vm_handlers.asm",
+  "disassembler": "tools/so_disasm.py",
+  "method": "static analysis only - no screen captures, no runtime instrumentation of the original game"
+ },
+ "container": {
+  "magic": "Smart Script\\0\\0\\0\\0",
+  "magic_offset": 0,
+  "header": {
+   "0x10": "u32 reserved (unused by the loader)",
+   "0x14": "u32 reserved (unused by the loader)",
+   "0x18": "u32 code_base - byte offset of the procedure table",
+   "0x1c": "u32 procedure_count",
+   "0x20": "u32 reloc_offset - byte offset of the relocation/string table",
+   "0x24": "u32 reloc_count",
+   "0x28": "u32 global_count - number of script global variables",
+   "0x2c": "u32 creator_string_offset"
+  },
+  "procedure_record": {
+   "stride": 16,
+   "0x00": "u32 pc - byte offset of the procedure body inside the buffer",
+   "0x04": "u32 argc",
+   "0x08": "u32 name_offset - relocated to a pointer by the loader",
+   "0x0c": "u32 exported_id - 0 means the procedure is not callable by id"
+  },
+  "relocation_entry": "u32 offset of a NUL terminated string; the loader adds the buffer base so the entry becomes a pointer",
+  "loader": "FUN_00468060",
+  "lookup": "FUN_00468160(obj, id) -> procedure record whose +0x0c == id",
+  "globals": "obj+0x18 points at a zeroed array of global_count*8+8 bytes (8 byte slots: value + type)",
+  "system_globals": "DAT_004a6878 - 64 dword globals shared by every script"
+ },
+ "context": {
+  "size": 72,
+  "0x00": "vtable",
+  "0x04": "function record pointer",
+  "0x08": "script object pointer",
+  "0x0c": "script index",
+  "0x10": "pc (byte offset into the script buffer)",
+  "0x14": "frame base / return pc",
+  "0x18": "stack depth",
+  "0x1c": "value stack (8 byte slots: value + type)",
+  "0x20": "stack capacity",
+  "0x24": "caller id",
+  "0x28": "coroutine callback",
+  "0x2c": "coroutine data",
+  "0x30": "coroutine mode",
+  "0x34": "type of the last popped value",
+  "0x38": "last returned value"
+ },
+ "stack_slot_types": {
+  "0": "rvalue / number",
+  "2": "string or lvalue (reference counted buffer)"
+ },
+ "dispatch": {
+  "dispatcher": "FUN_00467f50",
+  "fetch": "FUN_00467e30 - reads the u32 at buffer+ctx[0x10] and advances by 4",
+  "handler_table": "PTR_LAB_004a2a48 (VA 0x4a2a48), 90 entries",
+  "stop_condition": "a fetched word >= 0x5A terminates the procedure",
+  "runtime_helpers": {
+   "FUN_00467c20": "stack_reserve(ctx, n)",
+   "FUN_00467cc0": "stack_pop(ctx) - returns the value, records the type",
+   "FUN_00467ce0": "stack_push_number(ctx, value)",
+   "FUN_00467d10": "stack_push_number2(ctx, value)",
+   "FUN_00467d40": "stack_push_string(ctx, buffer)",
+   "FUN_00467d70": "alloc_locals(ctx, n) - n zeroed slots",
+   "FUN_00467dc0": "push_frame_value(ctx) - pushes ctx[0x10]",
+   "FUN_00467dd0": "push_return_pc(ctx) - pushes ctx[0x14]",
+   "FUN_00467e00": "set_pc(ctx, value)",
+   "FUN_00467e10": "set_frame_base(ctx, value)",
+   "FUN_00467e20": "reset_stack_ptr(ctx)",
+   "FUN_00467e30": "fetch_word(ctx)",
+   "FUN_00467e50": "install the coroutine callback",
+   "FUN_00467e70": "poll the coroutine callback",
+   "FUN_00466560": "push string literal (relocation index)",
+   "FUN_00466690": "push local string (frame base + index)",
+   "FUN_0046667f0": "push script global string",
+   "FUN_00468230": "relocation table lookup"
+  }
+ },
+ "opcodes": [
+  {
+   "op": 0,
+   "mnemonic": "NOP",
+   "operand_words": 0,
+   "semantics": "nop / return 1",
+   "handler": "0x4638d0",
+   "handler_size": 16
+  },
+  {
+   "op": 1,
+   "mnemonic": "CALL_INDIRECT",
+   "operand_words": 1,
+   "semantics": "call the procedure whose id is popped from the stack",
+   "handler": "0x4638e0",
+   "handler_size": 336
+  },
+  {
+   "op": 2,
+   "mnemonic": "CALL_INDIRECT2",
+   "operand_words": 1,
+   "semantics": "call the procedure whose id is popped from the stack, 2nd form (used as the procedure return)",
+   "handler": "0x463a30",
+   "handler_size": 272
+  },
+  {
+   "op": 3,
+   "mnemonic": "ALLOC_LOCALS",
+   "operand_words": 1,
+   "semantics": "allocate n zeroed local slots on the value stack (FUN_00467d70)",
+   "handler": "0x463b40",
+   "handler_size": 32
+  },
+  {
+   "op": 4,
+   "mnemonic": "CALL",
+   "operand_words": 1,
+   "semantics": "call the procedure at the given byte offset (frame_push, push return pc, set pc)",
+   "handler": "0x463b60",
+   "handler_size": 64
+  },
+  {
+   "op": 5,
+   "mnemonic": "CALL_NATIVE",
+   "operand_words": 2,
+   "semantics": "call host function <nativeId>; packed = argc | (returnKind << 16)",
+   "handler": "0x463ba0",
+   "handler_size": 16
+  },
+  {
+   "op": 6,
+   "mnemonic": "PUSH_IMM",
+   "operand_words": 1,
+   "semantics": "push the immediate 32 bit value",
+   "handler": "0x463bb0",
+   "handler_size": 32
+  },
+  {
+   "op": 7,
+   "mnemonic": "PUSH_STR",
+   "operand_words": 1,
+   "semantics": "push a copy of the string literal at relocation index <relocIdx> (FUN_00466560)",
+   "handler": "0x463bd0",
+   "handler_size": 16
+  },
+  {
+   "op": 8,
+   "mnemonic": "PUSH_LOCAL_STR",
+   "operand_words": 1,
+   "semantics": "push a copy of the string in local slot frameBase+idx (FUN_00466690)",
+   "handler": "0x463be0",
+   "handler_size": 16
+  },
+  {
+   "op": 9,
+   "mnemonic": "PUSH_GLOBAL_STR",
+   "operand_words": 1,
+   "semantics": "push a copy of the string in script global slot idx (FUN_0046667f0)",
+   "handler": "0x463bf0",
+   "handler_size": 16
+  },
+  {
+   "op": 10,
+   "mnemonic": "PUSH_SYSGLOBAL",
+   "operand_words": 1,
+   "semantics": "push DAT_004a6878[idx] (64 system globals)",
+   "handler": "0x463c00",
+   "handler_size": 48
+  },
+  {
+   "op": 11,
+   "mnemonic": "STORE_LOCAL",
+   "operand_words": 1,
+   "semantics": "store the popped value into local slot frameBase+idx",
+   "handler": "0x463c30",
+   "handler_size": 192
+  },
+  {
+   "op": 12,
+   "mnemonic": "STORE_GLOBAL",
+   "operand_words": 1,
+   "semantics": "store the popped value into the script global slot idx",
+   "handler": "0x463cf0",
+   "handler_size": 192
+  },
+  {
+   "op": 13,
+   "mnemonic": "STORE_SYSGLOBAL",
+   "operand_words": 1,
+   "semantics": "store the popped value into DAT_004a6878[idx]",
+   "handler": "0x463db0",
+   "handler_size": 48
+  },
+  {
+   "op": 14,
+   "mnemonic": "FREE_STRING",
+   "operand_words": 0,
+   "semantics": "release the string on top of the stack",
+   "handler": "0x463de0",
+   "handler_size": 112
+  },
+  {
+   "op": 15,
+   "mnemonic": "ADD",
+   "operand_words": 0,
+   "semantics": "integer add",
+   "handler": "0x463e50",
+   "handler_size": 48
+  },
+  {
+   "op": 16,
+   "mnemonic": "ADD_F",
+   "operand_words": 0,
+   "semantics": "float add",
+   "handler": "0x463e80",
+   "handler_size": 64
+  },
+  {
+   "op": 17,
+   "mnemonic": "OP17",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x463ec0",
+   "handler_size": 16
+  },
+  {
+   "op": 18,
+   "mnemonic": "SUB",
+   "operand_words": 0,
+   "semantics": "integer subtract",
+   "handler": "0x463ed0",
+   "handler_size": 48
+  },
+  {
+   "op": 19,
+   "mnemonic": "SUB_F",
+   "operand_words": 0,
+   "semantics": "float subtract",
+   "handler": "0x463f00",
+   "handler_size": 64
+  },
+  {
+   "op": 20,
+   "mnemonic": "MUL",
+   "operand_words": 0,
+   "semantics": "integer multiply",
+   "handler": "0x463f40",
+   "handler_size": 48
+  },
+  {
+   "op": 21,
+   "mnemonic": "MUL_F",
+   "operand_words": 0,
+   "semantics": "float multiply",
+   "handler": "0x463f70",
+   "handler_size": 64
+  },
+  {
+   "op": 22,
+   "mnemonic": "DIV",
+   "operand_words": 0,
+   "semantics": "integer divide",
+   "handler": "0x463fb0",
+   "handler_size": 48
+  },
+  {
+   "op": 23,
+   "mnemonic": "DIV_F",
+   "operand_words": 0,
+   "semantics": "float divide",
+   "handler": "0x463fe0",
+   "handler_size": 64
+  },
+  {
+   "op": 24,
+   "mnemonic": "MOD",
+   "operand_words": 0,
+   "semantics": "integer modulo",
+   "handler": "0x464020",
+   "handler_size": 48
+  },
+  {
+   "op": 25,
+   "mnemonic": "OP25",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x464050",
+   "handler_size": 48
+  },
+  {
+   "op": 26,
+   "mnemonic": "NEG",
+   "operand_words": 0,
+   "semantics": "integer negate",
+   "handler": "0x464080",
+   "handler_size": 32
+  },
+  {
+   "op": 27,
+   "mnemonic": "NEG_F",
+   "operand_words": 0,
+   "semantics": "float negate",
+   "handler": "0x4640a0",
+   "handler_size": 48
+  },
+  {
+   "op": 28,
+   "mnemonic": "NOT",
+   "operand_words": 0,
+   "semantics": "bitwise not",
+   "handler": "0x4640d0",
+   "handler_size": 32
+  },
+  {
+   "op": 29,
+   "mnemonic": "INC_LOCAL",
+   "operand_words": 1,
+   "semantics": "increment local slot frameBase+idx (skipped when the slot holds a string)",
+   "handler": "0x4640f0",
+   "handler_size": 48
+  },
+  {
+   "op": 30,
+   "mnemonic": "INC_GLOBAL",
+   "operand_words": 1,
+   "semantics": "increment script global slot idx (skipped for strings)",
+   "handler": "0x464120",
+   "handler_size": 48
+  },
+  {
+   "op": 31,
+   "mnemonic": "INC_SYSGLOBAL",
+   "operand_words": 1,
+   "semantics": "increment DAT_004a6878[idx]",
+   "handler": "0x464150",
+   "handler_size": 32
+  },
+  {
+   "op": 32,
+   "mnemonic": "DEC_LOCAL",
+   "operand_words": 1,
+   "semantics": "decrement local slot frameBase+idx",
+   "handler": "0x464170",
+   "handler_size": 48
+  },
+  {
+   "op": 33,
+   "mnemonic": "DEC_GLOBAL",
+   "operand_words": 1,
+   "semantics": "decrement script global slot idx",
+   "handler": "0x4641a0",
+   "handler_size": 48
+  },
+  {
+   "op": 34,
+   "mnemonic": "DEC_SYSGLOBAL",
+   "operand_words": 1,
+   "semantics": "decrement DAT_004a6878[idx]",
+   "handler": "0x4641d0",
+   "handler_size": 32
+  },
+  {
+   "op": 35,
+   "mnemonic": "AND",
+   "operand_words": 0,
+   "semantics": "bitwise and",
+   "handler": "0x4641f0",
+   "handler_size": 48
+  },
+  {
+   "op": 36,
+   "mnemonic": "OR",
+   "operand_words": 0,
+   "semantics": "bitwise or",
+   "handler": "0x464220",
+   "handler_size": 48
+  },
+  {
+   "op": 37,
+   "mnemonic": "XOR",
+   "operand_words": 0,
+   "semantics": "bitwise xor",
+   "handler": "0x464250",
+   "handler_size": 48
+  },
+  {
+   "op": 38,
+   "mnemonic": "EQ",
+   "operand_words": 0,
+   "semantics": "equal (integer)",
+   "handler": "0x464280",
+   "handler_size": 48
+  },
+  {
+   "op": 39,
+   "mnemonic": "EQ",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x464280",
+   "handler_size": 48
+  },
+  {
+   "op": 40,
+   "mnemonic": "OP40",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x4642b0",
+   "handler_size": 16
+  },
+  {
+   "op": 41,
+   "mnemonic": "NE",
+   "operand_words": 0,
+   "semantics": "not equal (integer)",
+   "handler": "0x4642c0",
+   "handler_size": 48
+  },
+  {
+   "op": 42,
+   "mnemonic": "NE",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x4642c0",
+   "handler_size": 48
+  },
+  {
+   "op": 43,
+   "mnemonic": "OP43",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x4642f0",
+   "handler_size": 16
+  },
+  {
+   "op": 44,
+   "mnemonic": "GT",
+   "operand_words": 0,
+   "semantics": "greater than (integer)",
+   "handler": "0x464300",
+   "handler_size": 48
+  },
+  {
+   "op": 45,
+   "mnemonic": "GT_F",
+   "operand_words": 0,
+   "semantics": "greater than (float)",
+   "handler": "0x464330",
+   "handler_size": 96
+  },
+  {
+   "op": 46,
+   "mnemonic": "OP46",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x464390",
+   "handler_size": 16
+  },
+  {
+   "op": 47,
+   "mnemonic": "GE",
+   "operand_words": 0,
+   "semantics": "greater or equal (integer)",
+   "handler": "0x4643a0",
+   "handler_size": 48
+  },
+  {
+   "op": 48,
+   "mnemonic": "GE_F",
+   "operand_words": 0,
+   "semantics": "greater or equal (float)",
+   "handler": "0x4643d0",
+   "handler_size": 96
+  },
+  {
+   "op": 49,
+   "mnemonic": "OP49",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x464430",
+   "handler_size": 16
+  },
+  {
+   "op": 50,
+   "mnemonic": "LT",
+   "operand_words": 0,
+   "semantics": "less than (integer)",
+   "handler": "0x464440",
+   "handler_size": 48
+  },
+  {
+   "op": 51,
+   "mnemonic": "LT_F",
+   "operand_words": 0,
+   "semantics": "less than (float)",
+   "handler": "0x464470",
+   "handler_size": 96
+  },
+  {
+   "op": 52,
+   "mnemonic": "OP52",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x4644d0",
+   "handler_size": 16
+  },
+  {
+   "op": 53,
+   "mnemonic": "LE",
+   "operand_words": 0,
+   "semantics": "less or equal (integer)",
+   "handler": "0x4644e0",
+   "handler_size": 48
+  },
+  {
+   "op": 54,
+   "mnemonic": "LE_F",
+   "operand_words": 0,
+   "semantics": "less or equal (float)",
+   "handler": "0x464510",
+   "handler_size": 96
+  },
+  {
+   "op": 55,
+   "mnemonic": "OP55",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x464570",
+   "handler_size": 16
+  },
+  {
+   "op": 56,
+   "mnemonic": "LNOT",
+   "operand_words": 0,
+   "semantics": "logical not",
+   "handler": "0x464580",
+   "handler_size": 32
+  },
+  {
+   "op": 57,
+   "mnemonic": "LAND",
+   "operand_words": 0,
+   "semantics": "logical and (short circuit)",
+   "handler": "0x4645a0",
+   "handler_size": 80
+  },
+  {
+   "op": 58,
+   "mnemonic": "LOR",
+   "operand_words": 0,
+   "semantics": "logical or (short circuit)",
+   "handler": "0x4645f0",
+   "handler_size": 80
+  },
+  {
+   "op": 59,
+   "mnemonic": "JMP",
+   "operand_words": 1,
+   "semantics": "unconditional jump to the given byte offset (ctx+0x10 = pc)",
+   "handler": "0x464640",
+   "handler_size": 32
+  },
+  {
+   "op": 60,
+   "mnemonic": "JMP_TRUE",
+   "operand_words": 1,
+   "semantics": "jump if the popped value is non zero",
+   "handler": "0x464660",
+   "handler_size": 48
+  },
+  {
+   "op": 61,
+   "mnemonic": "JMP_FALSE",
+   "operand_words": 1,
+   "semantics": "jump if the popped value is zero",
+   "handler": "0x464690",
+   "handler_size": 48
+  },
+  {
+   "op": 62,
+   "mnemonic": "SHL",
+   "operand_words": 0,
+   "semantics": "shift left",
+   "handler": "0x4646c0",
+   "handler_size": 48
+  },
+  {
+   "op": 63,
+   "mnemonic": "SAR",
+   "operand_words": 0,
+   "semantics": "arithmetic shift right",
+   "handler": "0x4646f0",
+   "handler_size": 48
+  },
+  {
+   "op": 64,
+   "mnemonic": "CASE",
+   "operand_words": 2,
+   "semantics": "case: pop value, if value == cmp then pc = target",
+   "handler": "0x464720",
+   "handler_size": 80
+  },
+  {
+   "op": 65,
+   "mnemonic": "NOP",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x4638d0",
+   "handler_size": 16
+  },
+  {
+   "op": 66,
+   "mnemonic": "CALL_COROUTINE",
+   "operand_words": 0,
+   "semantics": "register / run a coroutine callback (FUN_00464d70)",
+   "handler": "0x464770",
+   "handler_size": 64
+  },
+  {
+   "op": 67,
+   "mnemonic": "NOP",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x4638d0",
+   "handler_size": 16
+  },
+  {
+   "op": 68,
+   "mnemonic": "NOP",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x4638d0",
+   "handler_size": 16
+  },
+  {
+   "op": 69,
+   "mnemonic": "OP69",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x4647b0",
+   "handler_size": 16
+  },
+  {
+   "op": 70,
+   "mnemonic": "OP70",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x4647c0",
+   "handler_size": 16
+  },
+  {
+   "op": 71,
+   "mnemonic": "OP71",
+   "operand_words": 0,
+   "semantics": "call the procedure named by the string on the stack (used for magic effect dispatch)",
+   "handler": "0x4647d0",
+   "handler_size": 16
+  },
+  {
+   "op": 72,
+   "mnemonic": "INT_TO_FLOAT",
+   "operand_words": 0,
+   "semantics": "int to float",
+   "handler": "0x4647e0",
+   "handler_size": 48
+  },
+  {
+   "op": 73,
+   "mnemonic": "OP73",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x464810",
+   "handler_size": 16
+  },
+  {
+   "op": 74,
+   "mnemonic": "FLOAT_TO_INT",
+   "operand_words": 0,
+   "semantics": "float to int (FUN_0046dab0)",
+   "handler": "0x464820",
+   "handler_size": 48
+  },
+  {
+   "op": 75,
+   "mnemonic": "OP75",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x464850",
+   "handler_size": 16
+  },
+  {
+   "op": 76,
+   "mnemonic": "FREE_STRING_0",
+   "operand_words": 0,
+   "semantics": "release a string and push the result",
+   "handler": "0x464860",
+   "handler_size": 112
+  },
+  {
+   "op": 77,
+   "mnemonic": "FREE_STRING_0",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x464860",
+   "handler_size": 112
+  },
+  {
+   "op": 78,
+   "mnemonic": "OP78",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x4648d0",
+   "handler_size": 16
+  },
+  {
+   "op": 79,
+   "mnemonic": "OP79",
+   "operand_words": 0,
+   "semantics": "",
+   "handler": "0x4648e0",
+   "handler_size": 16
+  },
+  {
+   "op": 80,
+   "mnemonic": "PUSH_SYSGLOBAL_OFF",
+   "operand_words": 1,
+   "semantics": "push DAT_004a6878[base + idx] (base popped from the stack)",
+   "handler": "0x4648f0",
+   "handler_size": 64
+  },
+  {
+   "op": 81,
+   "mnemonic": "STORE_LOCAL_IDX",
+   "operand_words": 1,
+   "semantics": "store into local slot frameBase + base + idx",
+   "handler": "0x464930",
+   "handler_size": 208
+  },
+  {
+   "op": 82,
+   "mnemonic": "STORE_GLOBAL_IDX",
+   "operand_words": 1,
+   "semantics": "store into script global slot base + idx",
+   "handler": "0x464a00",
+   "handler_size": 192
+  },
+  {
+   "op": 83,
+   "mnemonic": "STORE_SYSGLOBAL_IDX",
+   "operand_words": 1,
+   "semantics": "store into DAT_004a6878[base + idx]",
+   "handler": "0x464ac0",
+   "handler_size": 64
+  },
+  {
+   "op": 84,
+   "mnemonic": "INC_LOCAL_IDX",
+   "operand_words": 1,
+   "semantics": "increment local slot frameBase + base + idx",
+   "handler": "0x464b00",
+   "handler_size": 64
+  },
+  {
+   "op": 85,
+   "mnemonic": "INC_GLOBAL_IDX",
+   "operand_words": 1,
+   "semantics": "increment script global slot base + idx",
+   "handler": "0x464b40",
+   "handler_size": 64
+  },
+  {
+   "op": 86,
+   "mnemonic": "INC_SYSGLOBAL_IDX",
+   "operand_words": 1,
+   "semantics": "increment DAT_004a6878[base + idx]",
+   "handler": "0x464b80",
+   "handler_size": 48
+  },
+  {
+   "op": 87,
+   "mnemonic": "DEC_LOCAL_IDX",
+   "operand_words": 1,
+   "semantics": "decrement local slot frameBase + base + idx",
+   "handler": "0x464bb0",
+   "handler_size": 64
+  },
+  {
+   "op": 88,
+   "mnemonic": "DEC_GLOBAL_IDX",
+   "operand_words": 1,
+   "semantics": "decrement script global slot base + idx",
+   "handler": "0x464bf0",
+   "handler_size": 64
+  },
+  {
+   "op": 89,
+   "mnemonic": "DEC_SYSGLOBAL_IDX",
+   "operand_words": 1,
+   "semantics": "decrement DAT_004a6878[base + idx]",
+   "handler": "0x464c30",
+   "handler_size": 64
+  }
+ ],
+ "natives": [
+  {
+   "id": 1,
+   "symbol": "FUN_0041f8ef",
+   "name": "ScriptCallCurrent",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041f8e.c"
+  },
+  {
+   "id": 2,
+   "symbol": "FUN_0041f937",
+   "name": "SetHostInt",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041f93.c"
+  },
+  {
+   "id": 3,
+   "symbol": "FUN_0041f950",
+   "name": "SetHostIntAndRegister",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041f95.c"
+  },
+  {
+   "id": 4,
+   "symbol": "FUN_0041f97c",
+   "name": "SetHostString",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041f97.c"
+  },
+  {
+   "id": 5,
+   "symbol": "FUN_0041f995",
+   "name": "SetHostStringAndRegister",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041f99.c"
+  },
+  {
+   "id": 6,
+   "symbol": "FUN_0041f9c1",
+   "name": "SetHostIntIfNotZero",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041f9c.c"
+  },
+  {
+   "id": 7,
+   "symbol": "FUN_0041f9e0",
+   "name": "LoadShape",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041f9e.c"
+  },
+  {
+   "id": 8,
+   "symbol": "FUN_0041f9f1",
+   "name": "ReleaseObject",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041f9f.c"
+  },
+  {
+   "id": 9,
+   "symbol": "FUN_0041fa1a",
+   "name": "SetHostIntByIndex",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fa1.c"
+  },
+  {
+   "id": 10,
+   "symbol": "FUN_0041fa3c",
+   "name": "SetHostStringByIndex",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fa3.c"
+  },
+  {
+   "id": 11,
+   "symbol": "FUN_00420d48",
+   "name": "GetCurrentScriptContext",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420d4.c"
+  },
+  {
+   "id": 16,
+   "symbol": "FUN_0041fa7f",
+   "name": "CreateObject",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fa7.c"
+  },
+  {
+   "id": 17,
+   "symbol": "FUN_0041fade",
+   "name": "CreateObjectAtOffset",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fad.c"
+  },
+  {
+   "id": 18,
+   "symbol": "FUN_0041fb30",
+   "name": "ObjectExists",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fb3.c"
+  },
+  {
+   "id": 19,
+   "symbol": "FUN_0041fb4e",
+   "name": "DestroyObject",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fb4.c"
+  },
+  {
+   "id": 20,
+   "symbol": "FUN_0041fb77",
+   "name": "SetObjectPosition",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fb7.c"
+  },
+  {
+   "id": 21,
+   "symbol": "FUN_0041fbb8",
+   "name": "MoveObjectRelativeToTarget",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fbb.c"
+  },
+  {
+   "id": 22,
+   "symbol": "FUN_0041fc36",
+   "name": "MoveObjectPolarToTarget",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fc3.c"
+  },
+  {
+   "id": 23,
+   "symbol": "FUN_0041fd2b",
+   "name": "SetObjectParent",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fd2.c"
+  },
+  {
+   "id": 24,
+   "symbol": "FUN_0041fd63",
+   "name": "SetObjectTimer",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fd6.c"
+  },
+  {
+   "id": 25,
+   "symbol": "FUN_0041fd98",
+   "name": "LinkObjects",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fd9.c"
+  },
+  {
+   "id": 26,
+   "symbol": "FUN_0041fde0",
+   "name": "GetObjectHeight",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fde.c"
+  },
+  {
+   "id": 27,
+   "symbol": "FUN_0041fe0a",
+   "name": "SetObjectScale",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fe0.c"
+  },
+  {
+   "id": 28,
+   "symbol": "FUN_0041fe45",
+   "name": "SetObjectShape",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fe4.c"
+  },
+  {
+   "id": 29,
+   "symbol": "FUN_0041fe86",
+   "name": "SetObjectUserData",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fe8.c"
+  },
+  {
+   "id": 30,
+   "symbol": "FUN_0041feac",
+   "name": "SetObjectVisible",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fea.c"
+  },
+  {
+   "id": 31,
+   "symbol": "FUN_0041fefb",
+   "name": "SetObjectState",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041fef.c"
+  },
+  {
+   "id": 32,
+   "symbol": "FUN_0041ff21",
+   "name": "SetObjectAngle",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041ff2.c"
+  },
+  {
+   "id": 33,
+   "symbol": "FUN_0041ff4a",
+   "name": "SetObjectAngleRaw",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041ff4.c"
+  },
+  {
+   "id": 35,
+   "symbol": "FUN_0041ff70",
+   "name": "CreateSoldier",
+   "decompile": "analysis/ghidra105_all/functions/0xf0041ff7.c"
+  },
+  {
+   "id": 36,
+   "symbol": "FUN_00420049",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042004.c"
+  },
+  {
+   "id": 37,
+   "symbol": "FUN_00420131",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042013.c"
+  },
+  {
+   "id": 38,
+   "symbol": "FUN_0042015e",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042015.c"
+  },
+  {
+   "id": 39,
+   "symbol": "FUN_0042018f",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042018.c"
+  },
+  {
+   "id": 40,
+   "symbol": "FUN_004201b5",
+   "name": "MoveObjectBy",
+   "decompile": "analysis/ghidra105_all/functions/0xf004201b.c"
+  },
+  {
+   "id": 41,
+   "symbol": "FUN_0042020e",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042020.c"
+  },
+  {
+   "id": 42,
+   "symbol": "FUN_0042023a",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042023.c"
+  },
+  {
+   "id": 43,
+   "symbol": "FUN_00420261",
+   "name": "ClearObjectFlags",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042026.c"
+  },
+  {
+   "id": 44,
+   "symbol": "FUN_00420291",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042029.c"
+  },
+  {
+   "id": 45,
+   "symbol": "FUN_004202ba",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004202b.c"
+  },
+  {
+   "id": 46,
+   "symbol": "FUN_004202e7",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004202e.c"
+  },
+  {
+   "id": 47,
+   "symbol": "FUN_0042031a",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042031.c"
+  },
+  {
+   "id": 48,
+   "symbol": "FUN_0042034e",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042034.c"
+  },
+  {
+   "id": 49,
+   "symbol": "FUN_00420377",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042037.c"
+  },
+  {
+   "id": 256,
+   "symbol": "FUN_0042039f",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042039.c"
+  },
+  {
+   "id": 257,
+   "symbol": "FUN_004203b4",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004203b.c"
+  },
+  {
+   "id": 258,
+   "symbol": "FUN_004203fe",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004203f.c"
+  },
+  {
+   "id": 259,
+   "symbol": "FUN_00420448",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042044.c"
+  },
+  {
+   "id": 260,
+   "symbol": "FUN_00420459",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042045.c"
+  },
+  {
+   "id": 261,
+   "symbol": "FUN_0042046a",
+   "name": "GetObjectX",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042046.c"
+  },
+  {
+   "id": 262,
+   "symbol": "FUN_00420490",
+   "name": "GetObjectY",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042049.c"
+  },
+  {
+   "id": 263,
+   "symbol": "FUN_004204b6",
+   "name": "GetObjectZ",
+   "decompile": "analysis/ghidra105_all/functions/0xf004204b.c"
+  },
+  {
+   "id": 264,
+   "symbol": "FUN_004204dc",
+   "name": "BattleUnitSelect",
+   "decompile": "analysis/ghidra105_all/functions/0xf004204d.c"
+  },
+  {
+   "id": 265,
+   "symbol": "FUN_004204ed",
+   "name": "BattleUnitDeselect",
+   "decompile": "analysis/ghidra105_all/functions/0xf004204e.c"
+  },
+  {
+   "id": 268,
+   "symbol": "FUN_004204fe",
+   "name": "BattleUnitState",
+   "decompile": "analysis/ghidra105_all/functions/0xf004204f.c"
+  },
+  {
+   "id": 269,
+   "symbol": "FUN_00420518",
+   "name": "BattleUnitAction",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042051.c"
+  },
+  {
+   "id": 270,
+   "symbol": "FUN_00420529",
+   "name": "LinkBattleUnit",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042052.c"
+  },
+  {
+   "id": 271,
+   "symbol": "FUN_00420569",
+   "name": "BattleUnitMoveBy",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042056.c"
+  },
+  {
+   "id": 272,
+   "symbol": "FUN_004205a8",
+   "name": "BattleRefresh",
+   "decompile": "analysis/ghidra105_all/functions/0xf004205a.c"
+  },
+  {
+   "id": 273,
+   "symbol": "FUN_004205b2",
+   "name": "BattleUnitNormal",
+   "decompile": "analysis/ghidra105_all/functions/0xf004205b.c"
+  },
+  {
+   "id": 274,
+   "symbol": "FUN_004205bc",
+   "name": "BattleUnitStop",
+   "decompile": "analysis/ghidra105_all/functions/0xf004205b.c"
+  },
+  {
+   "id": 275,
+   "symbol": "FUN_004205c6",
+   "name": "GetBattleCellTroops",
+   "decompile": "analysis/ghidra105_all/functions/0xf004205c.c"
+  },
+  {
+   "id": 276,
+   "symbol": "FUN_00420604",
+   "name": "BattleUnitSetOwner",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042060.c"
+  },
+  {
+   "id": 277,
+   "symbol": "FUN_00420615",
+   "name": "GetBattleUnitOwner",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042061.c"
+  },
+  {
+   "id": 278,
+   "symbol": "FUN_00420655",
+   "name": "BattleUnitDie",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042065.c"
+  },
+  {
+   "id": 279,
+   "symbol": "FUN_00420666",
+   "name": "BattleUnitRemove",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042066.c"
+  },
+  {
+   "id": 280,
+   "symbol": "FUN_00420677",
+   "name": "BattleUnitSetTroops",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042067.c"
+  },
+  {
+   "id": 281,
+   "symbol": "FUN_0042068c",
+   "name": "CreateBattleUnit",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042068.c"
+  },
+  {
+   "id": 288,
+   "symbol": "FUN_004206ce",
+   "name": "BattleUnitTarget3",
+   "decompile": "analysis/ghidra105_all/functions/0xf004206c.c"
+  },
+  {
+   "id": 289,
+   "symbol": "FUN_0042071c",
+   "name": "BattleUnitTarget4",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042071.c"
+  },
+  {
+   "id": 290,
+   "symbol": "FUN_0042074f",
+   "name": "BattleUnitTarget5",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042074.c"
+  },
+  {
+   "id": 291,
+   "symbol": "FUN_00420759",
+   "name": "BattleUnitTarget6",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042075.c"
+  },
+  {
+   "id": 292,
+   "symbol": "FUN_00420763",
+   "name": "BattleEnd",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042076.c"
+  },
+  {
+   "id": 293,
+   "symbol": "FUN_0042076d",
+   "name": "ApplyDamage",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042076.c"
+  },
+  {
+   "id": 295,
+   "symbol": "FUN_004207af",
+   "name": "ReduceStamina",
+   "decompile": "analysis/ghidra105_all/functions/0xf004207a.c"
+  },
+  {
+   "id": 296,
+   "symbol": "FUN_004207dc",
+   "name": "ReduceReserve",
+   "decompile": "analysis/ghidra105_all/functions/0xf004207d.c"
+  },
+  {
+   "id": 297,
+   "symbol": "FUN_00420809",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042080.c"
+  },
+  {
+   "id": 298,
+   "symbol": "FUN_0042081a",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042081.c"
+  },
+  {
+   "id": 299,
+   "symbol": "FUN_0042083b",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042083.c"
+  },
+  {
+   "id": 300,
+   "symbol": "FUN_00420860",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042086.c"
+  },
+  {
+   "id": 301,
+   "symbol": "FUN_00420887",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042088.c"
+  },
+  {
+   "id": 302,
+   "symbol": "FUN_00420891",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042089.c"
+  },
+  {
+   "id": 303,
+   "symbol": "FUN_0042089b",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042089.c"
+  },
+  {
+   "id": 304,
+   "symbol": "FUN_004208ac",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004208a.c"
+  },
+  {
+   "id": 305,
+   "symbol": "FUN_004208b6",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004208b.c"
+  },
+  {
+   "id": 306,
+   "symbol": "FUN_004208c0",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004208c.c"
+  },
+  {
+   "id": 307,
+   "symbol": "FUN_004208ca",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004208c.c"
+  },
+  {
+   "id": 308,
+   "symbol": "FUN_004208d4",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004208d.c"
+  },
+  {
+   "id": 309,
+   "symbol": "FUN_00420916",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042091.c"
+  },
+  {
+   "id": 310,
+   "symbol": "FUN_00420958",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042095.c"
+  },
+  {
+   "id": 311,
+   "symbol": "FUN_00420967",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0042096.c"
+  },
+  {
+   "id": 312,
+   "symbol": "FUN_004209b2",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004209b.c"
+  },
+  {
+   "id": 313,
+   "symbol": "FUN_004209c3",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004209c.c"
+  },
+  {
+   "id": 512,
+   "symbol": "FUN_004209d4",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004209d.c"
+  },
+  {
+   "id": 513,
+   "symbol": "FUN_004209e6",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf004209e.c"
+  },
+  {
+   "id": 514,
+   "symbol": "FUN_00420a05",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420a0.c"
+  },
+  {
+   "id": 515,
+   "symbol": "FUN_00420a24",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420a2.c"
+  },
+  {
+   "id": 516,
+   "symbol": "FUN_00420a4f",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420a4.c"
+  },
+  {
+   "id": 517,
+   "symbol": "FUN_00420a7a",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420a7.c"
+  },
+  {
+   "id": 518,
+   "symbol": "FUN_00420a8f",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420a8.c"
+  },
+  {
+   "id": 519,
+   "symbol": "FUN_00420ae3",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420ae.c"
+  },
+  {
+   "id": 520,
+   "symbol": "FUN_00420af4",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420af.c"
+  },
+  {
+   "id": 521,
+   "symbol": "FUN_00420afe",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420af.c"
+  },
+  {
+   "id": 528,
+   "symbol": "FUN_00420b08",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420b0.c"
+  },
+  {
+   "id": 529,
+   "symbol": "FUN_00420b12",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420b1.c"
+  },
+  {
+   "id": 530,
+   "symbol": "FUN_00420b1c",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420b1.c"
+  },
+  {
+   "id": 531,
+   "symbol": "FUN_0046dc60",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf0046dc6.c"
+  },
+  {
+   "id": 532,
+   "symbol": "&LAB_004214d7",
+   "name": "",
+   "decompile": ""
+  },
+  {
+   "id": 533,
+   "symbol": "&LAB_004214de",
+   "name": "",
+   "decompile": ""
+  },
+  {
+   "id": 534,
+   "symbol": "&LAB_004214e6",
+   "name": "",
+   "decompile": ""
+  },
+  {
+   "id": 535,
+   "symbol": "&LAB_004214ee",
+   "name": "",
+   "decompile": ""
+  },
+  {
+   "id": 536,
+   "symbol": "&LAB_004214f9",
+   "name": "",
+   "decompile": ""
+  },
+  {
+   "id": 537,
+   "symbol": "&LAB_00421505",
+   "name": "",
+   "decompile": ""
+  },
+  {
+   "id": 768,
+   "symbol": "FUN_00420b26",
+   "name": "PlayAnimationAt",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420b2.c"
+  },
+  {
+   "id": 769,
+   "symbol": "FUN_00420b77",
+   "name": "PlayAnimation",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420b7.c"
+  },
+  {
+   "id": 770,
+   "symbol": "FUN_00420b8c",
+   "name": "LogMessage",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420b8.c"
+  },
+  {
+   "id": 771,
+   "symbol": "FUN_00420baa",
+   "name": "RandomRange",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420ba.c"
+  },
+  {
+   "id": 784,
+   "symbol": "FUN_00420be9",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420be.c"
+  },
+  {
+   "id": 785,
+   "symbol": "FUN_00420c14",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420c1.c"
+  },
+  {
+   "id": 786,
+   "symbol": "FUN_00420c43",
+   "name": "CallScriptProcedure",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420c4.c"
+  },
+  {
+   "id": 787,
+   "symbol": "FUN_00420c76",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420c7.c"
+  },
+  {
+   "id": 788,
+   "symbol": "FUN_00420cad",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420ca.c"
+  },
+  {
+   "id": 789,
+   "symbol": "FUN_00420ce8",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420ce.c"
+  },
+  {
+   "id": 896,
+   "symbol": "FUN_00420d27",
+   "name": "",
+   "decompile": "analysis/ghidra105_all/functions/0xf00420d2.c"
+  }
+ ],
+ "script_files": {
+  "SCRIPT\\SYSTEM.SO": {
+   "size": 21420,
+   "procedures": 39,
+   "globals": 121,
+   "strings": 80,
+   "exported": [
+    "5 ReportResult",
+    "10 ChildGenTalkNew",
+    "50 LoadingBattleMap",
+    "51 StartBattle",
+    "52 EnterPolicy",
+    "53 EnterMapmode",
+    "54 EnterWarprep",
+    "55 EnterBattle",
+    "56 BattleEndTalk",
+    "57 MajorDeath",
+    "58 EnterMapMoveCamera",
+    "59 AllRush",
+    "62 Battle2",
+    "64 EnterWar4",
+    "65 EnterWar5",
+    "70 KillGeneral",
+    "71 FreeGeneral",
+    "72 YieldGeneral",
+    "98 Test01",
+    "99 WeatherObjectDeath"
+   ]
+  },
+  "SCRIPT\\MAGIC.SO": {
+   "size": 261008,
+   "procedures": 463,
+   "globals": 121,
+   "strings": 580,
+   "exported": [
+    "1000 NoMoreSoldierCallback",
+    "1001 HalfMoonCallback",
+    "3001 ShootObjectCallback",
+    "4001 RushcartCallback",
+    "5001 ThunderCallback",
+    "5002 BigThunderCallback",
+    "6001 ArrowCallback1",
+    "6002 ArrowCallback2",
+    "6003 FlyArrowLU",
+    "6004 FlyArrowRU",
+    "7001..7005 stone emitter",
+    "8001 ExplodeRoundCallback",
+    "9001 EightWayFireCallback",
+    "9999 F9999",
+    "10001..43003 extended callbacks",
+    "501..610 Magic1..Magic110",
+    "700 Magic200"
+   ]
+  }
+ },
+ "formulas": {
+  "normal_attack_damage": {
+   "fn": "FUN_0043ec54",
+   "called_from": "the unit event dispatcher FUN_0043ef6d, event 0x10004 (hit landed) - handler at VA 0x43f376",
+   "inputs": [
+    "defender sprite",
+    "attacker sprite"
+   ],
+   "steps": [
+    "if (defender == 0 || attacker == 0) return 0;",
+    "defenderUnit = defender[0x84];   // sprite + 0x84 = the battle unit",
+    "attackerUnit = attacker[0x84];",
+    "if (defenderUnit == 0 || attackerUnit == 0) return 0;",
+    "if ((defenderUnit.flags & 1) == 0) FATAL_ERROR(0x54);  // not a battle unit",
+    "if ((attackerUnit.flags & 1) != 0) {",
+    "    // the attacker is a normal battle unit: roll against the general's STR",
+    "    general = attackerUnit.side[0x48];      // side + 0x48 = general",
+    "    atk    = (int)(short)general[0x34];      // STR (武力)",
+    "    half   = atk / 2;                       // truncating division",
+    "    damage = (Rand(atk - half) + half) / 10;",
+    "} else {",
+    "    // the attacker is not a battle unit (world map army attacking a city)",
+    "    power  = attackerUnit.side[0x70];        // attack value",
+    "    if ((attackerUnit.flags & 4) != 0)",
+    "        power = (power * 120) / 100;",
+    "    damage = (power * 4) / 192;              // == power / 48",
+    "}",
+    "if (damage <= 1) damage = 1;",
+    "return damage;"
+   ],
+   "application": [
+    "defenderGeneral = defenderUnit.side[0x48];",
+    "defenderGeneral.troops = (short)(defenderGeneral.troops - damage);  // general + 0x12",
+    "if (defenderGeneral.troops <= 0) {",
+    "    defenderGeneral.troops = 0;",
+    "    defender.callback(defender, 0x10003, attacker);   // death event",
+    "} else {",
+    "    FUN_0043e1b(defender, 0x10);                        // hurt animation",
+    "}"
+   ],
+   "notes": [
+    "Rand(n) is FUN_00450117(n) = FUN_00450132() % n.",
+    "The defender must be a battle unit (flags bit 0) - the check is an assertion in the original (FUN_0042fda5(0x54)).",
+    "Battle unit flags bit 0 is set by FUN_00443498 / FUN_00442efa when the player and enemy sides are created; bit 2 gives the 120% bonus.",
+    "The same dispatcher applies the magic damage through event 0x1000e (FUN_0043ed96 -> _DAT_004b4c3c), which is the path the Smart Script Hurt procedure uses."
+   ]
+  },
+  "magic_damage": {
+   "fn": "FUN_0043bae3",
+   "inputs": [
+    "side",
+    "target general",
+    "magic id"
+   ],
+   "steps": [
+    "troopLoss = magicDef.MP;",
+    "rawDamage = (magicDef.POWER * 120000) / 100;",
+    "if ((side.flags84 & 0x80) != 0) rawDamage = (rawDamage * side[0x88]) / 100;",
+    "target.reserve = max(0, target.reserve - troopLoss);   // general + 0x16",
+    "side.stamina = max(0, side.stamina - rawDamage);         // side + 0x4c",
+    "if (magicDef.SCRIPT != 0) FUN_0043ba59(side, magicDef.SCRIPT, 0);"
+   ]
+  },
+  "script_damage_path": {
+   "fn": "Hurt (SCRIPT\\MAGIC.SO, pc 0x12b8)",
+   "steps": [
+    "if (arg1 == SYSGLOBAL[2] || arg1 == SYSGLOBAL[3]) {",
+    "    ClearObjectFlags(arg2, 0x04000000 + 0x01000000);   // native 43",
+    "    if (arg2 <= 0) return;",
+    "    ApplyDamage(arg1, 0, arg2);                        // native 293",
+    "} else {",
+    "    PlayAnimationAt(arg1, \"Hit01\", 255);               // native 768",
+    "}"
+   ],
+   "native_293": "FUN_0042076d -> FUN_0043ed96(defender, attacker, damage)",
+   "native_293_steps": [
+    "damage = damage + (attackerGeneral[0x2e] * damage) / 100;",
+    "_DAT_004b4c3c = damage;",
+    "defender.callback(defender, 0x1000e, attacker);"
+   ],
+   "native_293_event": "0x1000e is handled at VA 0x43f41d and subtracts _DAT_004b4c3c from defenderGeneral.troops (general + 0x12)"
+  }
+ },
+ "open_questions": [
+  "The 16 float opcodes (16,19,21,23,27,45,48,51,54,72,74) use the x87 FPU through FUN_0046dab0 / FUN_004689d0; their exact rounding behaviour was not verified.",
+  "op71 (call a procedure by name) and op66 (coroutine) have only been identified from their callers, not from a full decompile.",
+  "The 32 system globals in DAT_004a6878 are still unnamed."
+ ]
+}

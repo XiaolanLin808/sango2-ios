@@ -25,6 +25,15 @@ TOOLS = [
     "preview_map.py", "sync_repo.py", "shp_transparency.py",
     "shp_zero_pixels.py", "swift_check.py", "simulate_game.py",
     "ship_to_phone.py", "publish_install_page.py", "verify_signed_ipa.py",
+    "r2_upload.py",
+]
+
+# The documents that describe what was recovered from the original game.
+ANALYSIS = [
+    "FINDINGS.md", "UI_SCREENS.md", "SKILLS_INTERNAL_AFFAIRS.md",
+    "SCRIPT_VM.md", "BATTLE_FORMULAS.md", "sango2_spec.json",
+    "ui_windows.json", "skills_internal_affairs.json", "script_vm.json",
+    "battle_formulas.json",
 ]
 
 
@@ -83,9 +92,10 @@ def main() -> None:
 
     # Analysis.
     os.makedirs(os.path.join(STAGE, "analysis"), exist_ok=True)
-    src = os.path.join(ROOT, "analysis", "FINDINGS.md")
-    if os.path.isfile(src):
-        shutil.copy2(src, os.path.join(STAGE, "analysis", "FINDINGS.md"))
+    for name in ANALYSIS:
+        src = os.path.join(ROOT, "analysis", name)
+        if os.path.isfile(src):
+            shutil.copy2(src, os.path.join(STAGE, "analysis", name))
 
     # CI workflow — without this the build-ipa.yml in the working tree is
     # never shipped and the repo keeps running an older recipe.

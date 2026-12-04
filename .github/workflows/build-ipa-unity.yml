@@ -41,6 +41,39 @@ jobs:
           echo "$PAK_SHA256  unity/Sango2/Assets/StreamingAssets/Sango2.pak" | shasum -a 256 -c -
           ls -lh unity/Sango2/Assets/StreamingAssets/Sango2.pak
 
+      - name: Install the Unity editor
+        run: |
+          set -euo pipefail
+          # Unity Hub 4 does not run the "-- --headless install" commands any
+          # more, so the editor is installed with Unity's own command line
+          # tool.  It ends up in the folder the GameCI builder expects, so
+          # the builder skips its own installation.
+          curl -fsSL https://unity.com/install.sh | bash
+          UNITY_CLI="$HOME/.unity/bin/unity"
+          "$UNITY_CLI" --version
+
+          EDITOR_DIR="/Applications/Unity/Hub/Editor/6000.2.14f1"
+          if [ ! -x "$EDITOR_DIR/Unity.app/Contents/MacOS/Unity" ]; then
+            if [ -w /Applications ]; then
+              "$UNITY_CLI" install 6000.2.14f1 -m ios -c 589824c1fc31 -a arm64
+            else
+              sudo -E "$UNITY_CLI" install 6000.2.14f1 -m ios -c 589824c1fc31 -a arm64
+            fi
+          fi
+
+          if [ ! -x "$EDITOR_DIR/Unity.app/Contents/MacOS/Unity" ]; then
+            # The CLI may use another install path - the builder wants the
+            # editor in the standard place, so it is linked there.
+            FOUND=$(find "$HOME" -maxdepth 6 -path "*/6000.2.14f1/Unity.app" -type d 2>/dev/null | head -n 1)
+            echo "found editor: ${FOUND:-none}"
+            if [ -n "$FOUND" ]; then
+              mkdir -p "$(dirname "$EDITOR_DIR")"
+              sudo ln -sfn "$(dirname "$FOUND")" "$EDITOR_DIR"
+            fi
+          fi
+          test -x "$EDITOR_DIR/Unity.app/Contents/MacOS/Unity"
+          ls "$EDITOR_DIR/PlaybackEngines"
+
       - name: Build the Xcode project
         uses: game-ci/unity-builder@v4
         env:

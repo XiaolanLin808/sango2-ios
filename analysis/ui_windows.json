@@ -1,0 +1,4605 @@
+{
+  "source": {
+    "binary": "C:\\port\\sango2\\三国群英传2 原版修正版1.05+\\Sango2.exe",
+    "analysis": "REA / Ghidra 12.2 decompile (analysis_profile cb7a4639...)"
+  },
+  "framework": {
+    "window_open": "FUN_0041c889",
+    "item_rect": "FUN_0041cdaa -> (owner[0x40]+item[0], owner[0x44]+item[4], min(owner[8],item[8]), min(owner[0xc],item[0xc]))",
+    "hit_test": "FUN_0041cf77 -> abs_x < mx < abs_x+w && abs_y < my < abs_y+h (exclusive)",
+    "click_dispatch": "FUN_0041d160 -> msg 0x200 && (input+4)&0x10000 -> item[+0x18](item, 4)"
+  },
+  "windows": [
+    {
+      "addr": "0x4899f8",
+      "screen": "title",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 480,
+      "init_callback": "0x41e1ec",
+      "init_callback_name": "FUN_0041e1ec",
+      "flags": 0,
+      "item_count": 4,
+      "items_addr": "0x489918",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48e1c0",
+      "screen": "era_select",
+      "x": 233,
+      "y": 92,
+      "width": 174,
+      "height": 226,
+      "init_callback": "0x437fc0",
+      "init_callback_name": "FUN_00437fc0",
+      "flags": 0,
+      "item_count": 5,
+      "items_addr": "0x48e0a8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x489cb0",
+      "screen": "era_select_variant",
+      "x": 100,
+      "y": 100,
+      "width": 174,
+      "height": 226,
+      "init_callback": "0x41eed9",
+      "init_callback_name": "FUN_0041eed9",
+      "flags": 0,
+      "item_count": 5,
+      "items_addr": "0x489b98",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48e220",
+      "screen": "faction_select",
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 360,
+      "init_callback": "0x43821e",
+      "init_callback_name": "FUN_0043821e",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x48ad70",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48ade0",
+      "screen": "faction_select",
+      "x": 0,
+      "y": 0,
+      "width": 140,
+      "height": 333,
+      "init_callback": "0x4283f1",
+      "init_callback_name": "FUN_004283f1",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x48ad70",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48ab48",
+      "screen": "faction_select_rulerlist",
+      "x": 0,
+      "y": 0,
+      "width": 191,
+      "height": 410,
+      "init_callback": "0x4246b2",
+      "init_callback_name": "FUN_004246b2",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x48aad8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48ac50",
+      "screen": "faction_select_rulerlist",
+      "x": 191,
+      "y": 0,
+      "width": 449,
+      "height": 410,
+      "init_callback": "0x424d15",
+      "init_callback_name": "FUN_00424d15",
+      "flags": 0,
+      "item_count": 3,
+      "items_addr": "0x48aba8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48acb0",
+      "screen": "faction_select_rulerlist",
+      "x": 0,
+      "y": 410,
+      "width": 640,
+      "height": 70,
+      "init_callback": "0x42420e",
+      "init_callback_name": "FUN_0042420e",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48a668",
+      "screen": "faction_select_scrollbar",
+      "x": 2,
+      "y": 2,
+      "width": 140,
+      "height": 333,
+      "init_callback": "0x425d1d",
+      "init_callback_name": "FUN_00425d1d",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x48a5f8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48ad10",
+      "screen": "faction_select_map",
+      "x": 139,
+      "y": 0,
+      "width": 350,
+      "height": 450,
+      "init_callback": "0x428231",
+      "init_callback_name": "FUN_00428231",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48ae40",
+      "screen": "faction_select_info",
+      "x": 0,
+      "y": 333,
+      "width": 640,
+      "height": 147,
+      "init_callback": "0x4285b2",
+      "init_callback_name": "FUN_004285b2",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48a8e8",
+      "screen": "faction_select_map_alt",
+      "x": 139,
+      "y": 0,
+      "width": 350,
+      "height": 450,
+      "init_callback": "0x4266c5",
+      "init_callback_name": "FUN_004266c5",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48a948",
+      "screen": "faction_select_info_alt",
+      "x": 0,
+      "y": 333,
+      "width": 640,
+      "height": 147,
+      "init_callback": "0x4267b8",
+      "init_callback_name": "FUN_004267b8",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x489de0",
+      "screen": "faction_select_left_panel",
+      "x": 0,
+      "y": 0,
+      "width": 140,
+      "height": 333,
+      "init_callback": "0x41f08e",
+      "init_callback_name": "FUN_0041f08e",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x48a9a8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48aa18",
+      "screen": "faction_select_scrollbar",
+      "x": 0,
+      "y": 0,
+      "width": 140,
+      "height": 333,
+      "init_callback": "0x427435",
+      "init_callback_name": "FUN_00427435",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x48a9a8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48aa78",
+      "screen": "faction_select_scrollbar",
+      "x": 0,
+      "y": 0,
+      "width": 140,
+      "height": 333,
+      "init_callback": "0x427cb8",
+      "init_callback_name": "FUN_00427cb8",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x48a9a8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48a888",
+      "screen": "world_map_hud",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 480,
+      "init_callback": "0x428fef",
+      "init_callback_name": "FUN_00428fef",
+      "flags": 0,
+      "item_count": 8,
+      "items_addr": "0x48a6c8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48a340",
+      "screen": "world_map_market",
+      "x": 286,
+      "y": 88,
+      "width": 187,
+      "height": 303,
+      "init_callback": "0x423baa",
+      "init_callback_name": "FUN_00423baa",
+      "flags": 0,
+      "item_count": 1,
+      "items_addr": "0x48a308",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48a598",
+      "screen": "world_map_market",
+      "x": 167,
+      "y": 88,
+      "width": 112,
+      "height": 303,
+      "init_callback": "0x423f12",
+      "init_callback_name": "FUN_00423f12",
+      "flags": 0,
+      "item_count": 9,
+      "items_addr": "0x48a3a0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x489d80",
+      "screen": "world_map_menu",
+      "x": 0,
+      "y": 0,
+      "width": 68,
+      "height": 59,
+      "init_callback": "0x41f5a9",
+      "init_callback_name": "FUN_0041f5a9",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x489d10",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48af38",
+      "screen": "world_map_dialog",
+      "x": 114,
+      "y": 54,
+      "width": 412,
+      "height": 315,
+      "init_callback": "0x428cb9",
+      "init_callback_name": "FUN_00428cb9",
+      "flags": 0,
+      "item_count": 1,
+      "items_addr": "0x48aea0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48aed8",
+      "screen": "world_map_dialog",
+      "x": 114,
+      "y": 54,
+      "width": 412,
+      "height": 315,
+      "init_callback": "0x428a22",
+      "init_callback_name": "FUN_00428a22",
+      "flags": 0,
+      "item_count": 1,
+      "items_addr": "0x48aea0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x489b38",
+      "screen": "settings",
+      "x": 204,
+      "y": 240,
+      "width": 231,
+      "height": 143,
+      "init_callback": "0x41e59c",
+      "init_callback_name": "FUN_0041e59c",
+      "flags": 0,
+      "item_count": 4,
+      "items_addr": "0x489a58",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48dcd0",
+      "screen": "fullscreen_modal",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 480,
+      "init_callback": "0x435a5c",
+      "init_callback_name": "FUN_00435a5c",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48dc70",
+      "screen": "fullscreen_modal",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 480,
+      "init_callback": "0x4358b5",
+      "init_callback_name": "FUN_004358b5",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x491c70",
+      "screen": "policy_yield",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "init_callback": "0x44e9c2",
+      "init_callback_name": "FUN_0044e9c2",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x491cd0",
+      "screen": "policy_yield",
+      "x": 147,
+      "y": 24,
+      "width": 112,
+      "height": 138,
+      "init_callback": "0x44ea26",
+      "init_callback_name": "FUN_0044ea26",
+      "flags": 0,
+      "item_count": 3,
+      "items_addr": "0x491bc8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x491d30",
+      "screen": "policy_yield",
+      "x": 266,
+      "y": 24,
+      "width": 226,
+      "height": 432,
+      "init_callback": "0x44eea6",
+      "init_callback_name": "FUN_0044eea6",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x4873a8",
+      "screen": "battle_prep",
+      "x": 286,
+      "y": 24,
+      "width": 187,
+      "height": 432,
+      "init_callback": "0x4176db",
+      "init_callback_name": "FUN_004176db",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x487558",
+      "screen": "battle_prep",
+      "x": 167,
+      "y": 24,
+      "width": 112,
+      "height": 207,
+      "init_callback": "0x41171d",
+      "init_callback_name": "FUN_0041171d",
+      "flags": 0,
+      "item_count": 6,
+      "items_addr": "0x487408",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x488678",
+      "screen": "battle_prep",
+      "x": 286,
+      "y": 75,
+      "width": 187,
+      "height": 329,
+      "init_callback": "0x4187cb",
+      "init_callback_name": "FUN_004187cb",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x4887f0",
+      "screen": "battle_prep",
+      "x": 167,
+      "y": 75,
+      "width": 112,
+      "height": 182,
+      "init_callback": "0x418e5f",
+      "init_callback_name": "FUN_00418e5f",
+      "flags": 0,
+      "item_count": 5,
+      "items_addr": "0x4886d8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x487a98",
+      "screen": "battle_prep",
+      "x": 0,
+      "y": 408,
+      "width": 538,
+      "height": 72,
+      "init_callback": "0x416111",
+      "init_callback_name": "FUN_00416111",
+      "flags": 0,
+      "item_count": 1,
+      "items_addr": "0x487a00",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x487a38",
+      "screen": "battle_prep",
+      "x": 0,
+      "y": 408,
+      "width": 640,
+      "height": 72,
+      "init_callback": "0x416111",
+      "init_callback_name": "FUN_00416111",
+      "flags": 0,
+      "item_count": 3,
+      "items_addr": "0x487958",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x4875b8",
+      "screen": "battle_prep",
+      "x": 2,
+      "y": 2,
+      "width": 140,
+      "height": 333,
+      "init_callback": "0x411c7e",
+      "init_callback_name": "FUN_00411c7e",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x48a5f8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x487730",
+      "screen": "battle_prep",
+      "x": 105,
+      "y": 236,
+      "width": 174,
+      "height": 226,
+      "init_callback": "0x411a91",
+      "init_callback_name": "FUN_00411a91",
+      "flags": 0,
+      "item_count": 5,
+      "items_addr": "0x487618",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x488910",
+      "screen": "battle_prep",
+      "x": 203,
+      "y": 10,
+      "width": 234,
+      "height": 40,
+      "init_callback": "0x41756d",
+      "init_callback_name": "FUN_0041756d",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x4884e8",
+      "screen": "battle_prep",
+      "x": 114,
+      "y": 54,
+      "width": 412,
+      "height": 219,
+      "init_callback": "0x412de5",
+      "init_callback_name": "FUN_00412de5",
+      "flags": 0,
+      "item_count": 3,
+      "items_addr": "0x487790",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x488548",
+      "screen": "battle_prep",
+      "x": 114,
+      "y": 54,
+      "width": 412,
+      "height": 219,
+      "init_callback": "0x41309a",
+      "init_callback_name": "FUN_0041309a",
+      "flags": 0,
+      "item_count": 3,
+      "items_addr": "0x487790",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x488428",
+      "screen": "battle_prep",
+      "x": 114,
+      "y": 54,
+      "width": 412,
+      "height": 219,
+      "init_callback": "0x41287b",
+      "init_callback_name": "FUN_0041287b",
+      "flags": 0,
+      "item_count": 3,
+      "items_addr": "0x487790",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x488488",
+      "screen": "battle_prep",
+      "x": 114,
+      "y": 54,
+      "width": 412,
+      "height": 219,
+      "init_callback": "0x412b30",
+      "init_callback_name": "FUN_00412b30",
+      "flags": 0,
+      "item_count": 3,
+      "items_addr": "0x487790",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x4888b0",
+      "screen": "battle_prep",
+      "x": 114,
+      "y": 54,
+      "width": 412,
+      "height": 219,
+      "init_callback": "0x41936e",
+      "init_callback_name": "FUN_0041936e",
+      "flags": 0,
+      "item_count": 3,
+      "items_addr": "0x487790",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x487838",
+      "screen": "battle_prep",
+      "x": 114,
+      "y": 54,
+      "width": 412,
+      "height": 219,
+      "init_callback": "0x4151ce",
+      "init_callback_name": "FUN_004151ce",
+      "flags": 0,
+      "item_count": 3,
+      "items_addr": "0x487790",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x487898",
+      "screen": "battle_prep",
+      "x": 114,
+      "y": 54,
+      "width": 412,
+      "height": 219,
+      "init_callback": "0x41546b",
+      "init_callback_name": "FUN_0041546b",
+      "flags": 0,
+      "item_count": 3,
+      "items_addr": "0x487790",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x487f70",
+      "screen": "battle_prep",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 147,
+      "init_callback": "0x413730",
+      "init_callback_name": "FUN_00413730",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x4878f8",
+      "screen": "battle_prep",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 147,
+      "init_callback": "0x415d8e",
+      "init_callback_name": "FUN_00415d8e",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x488040",
+      "screen": "battle_prep",
+      "x": 304,
+      "y": 408,
+      "width": 336,
+      "height": 71,
+      "init_callback": "0x413a8a",
+      "init_callback_name": "FUN_00413a8a",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x487fd0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x4880d8",
+      "screen": "battle_prep",
+      "x": 0,
+      "y": 408,
+      "width": 306,
+      "height": 71,
+      "init_callback": "0x414824",
+      "init_callback_name": "FUN_00414824",
+      "flags": 0,
+      "item_count": 1,
+      "items_addr": "0x4880a0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x4881e0",
+      "screen": "battle_prep",
+      "x": 0,
+      "y": 147,
+      "width": 640,
+      "height": 261,
+      "init_callback": "0x4142db",
+      "init_callback_name": "FUN_004142db",
+      "flags": 0,
+      "item_count": 3,
+      "items_addr": "0x488138",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x4883c8",
+      "screen": "battle_prep",
+      "x": 160,
+      "y": 120,
+      "width": 360,
+      "height": 40,
+      "init_callback": "0x4134bb",
+      "init_callback_name": "FUN_004134bb",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x488358",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x488618",
+      "screen": "battle_prep",
+      "x": 466,
+      "y": 70,
+      "width": 174,
+      "height": 226,
+      "init_callback": "0x4185bb",
+      "init_callback_name": "FUN_004185bb",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x4885a8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x488850",
+      "screen": "battle_prep",
+      "x": 2,
+      "y": 2,
+      "width": 140,
+      "height": 333,
+      "init_callback": "0x419102",
+      "init_callback_name": "FUN_00419102",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x48a5f8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x488a50",
+      "screen": "battle_prep",
+      "x": 94,
+      "y": 107,
+      "width": 451,
+      "height": 266,
+      "init_callback": "0x419f34",
+      "init_callback_name": "FUN_00419f34",
+      "flags": 0,
+      "item_count": 4,
+      "items_addr": "0x488970",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x487dd0",
+      "screen": "battle_prep",
+      "x": 534,
+      "y": 147,
+      "width": 106,
+      "height": 333,
+      "init_callback": "0x417396",
+      "init_callback_name": "FUN_00417396",
+      "flags": 0,
+      "item_count": 13,
+      "items_addr": "0x487af8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48f3f8",
+      "screen": "battle",
+      "x": 528,
+      "y": 0,
+      "width": 112,
+      "height": 351,
+      "init_callback": "0x444667",
+      "init_callback_name": "FUN_00444667",
+      "flags": 0,
+      "item_count": 11,
+      "items_addr": "0x48f190",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48f618",
+      "screen": "battle",
+      "x": 528,
+      "y": 25,
+      "width": 112,
+      "height": 301,
+      "init_callback": "0x445782",
+      "init_callback_name": "FUN_00445782",
+      "flags": 0,
+      "item_count": 8,
+      "items_addr": "0x48f458",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48f678",
+      "screen": "battle",
+      "x": 4,
+      "y": 220,
+      "width": 241,
+      "height": 73,
+      "init_callback": "0x44590a",
+      "init_callback_name": "FUN_0044590a",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48f710",
+      "screen": "battle",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 480,
+      "init_callback": "0x445bce",
+      "init_callback_name": "FUN_00445bce",
+      "flags": 0,
+      "item_count": 1,
+      "items_addr": "0x48f6d8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48f770",
+      "screen": "battle",
+      "x": 241,
+      "y": 340,
+      "width": 158,
+      "height": 107,
+      "init_callback": "0x445dbf",
+      "init_callback_name": "FUN_00445dbf",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48f7d0",
+      "screen": "battle",
+      "x": 377,
+      "y": 42,
+      "width": 212,
+      "height": 293,
+      "init_callback": "0x44646b",
+      "init_callback_name": "FUN_0044646b",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48f830",
+      "screen": "battle",
+      "x": 52,
+      "y": 42,
+      "width": 212,
+      "height": 293,
+      "init_callback": "0x44661f",
+      "init_callback_name": "FUN_0044661f",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48f890",
+      "screen": "battle",
+      "x": 53,
+      "y": 341,
+      "width": 175,
+      "height": 106,
+      "init_callback": "0x4467d9",
+      "init_callback_name": "FUN_004467d9",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x48f8f0",
+      "screen": "battle",
+      "x": 413,
+      "y": 341,
+      "width": 175,
+      "height": 106,
+      "init_callback": "0x4467d9",
+      "init_callback_name": "FUN_004467d9",
+      "flags": 0,
+      "item_count": 0,
+      "items_addr": "0x0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x490870",
+      "screen": "battle_prep2",
+      "x": 0,
+      "y": 0,
+      "width": 640,
+      "height": 480,
+      "init_callback": "0x448159",
+      "init_callback_name": "FUN_00448159",
+      "flags": 0,
+      "item_count": 12,
+      "items_addr": "0x4905d0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x4909e8",
+      "screen": "battle_prep2",
+      "x": 265,
+      "y": 337,
+      "width": 113,
+      "height": 118,
+      "init_callback": "0x448760",
+      "init_callback_name": "FUN_00448760",
+      "flags": 0,
+      "item_count": 5,
+      "items_addr": "0x4908d0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x491000",
+      "screen": "battle_prep2",
+      "x": 616,
+      "y": 10,
+      "width": 19,
+      "height": 464,
+      "init_callback": "0x448913",
+      "init_callback_name": "FUN_00448913",
+      "flags": 0,
+      "item_count": 1,
+      "items_addr": "0x490fc8",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x491060",
+      "screen": "battle_prep2",
+      "x": 5,
+      "y": 10,
+      "width": 19,
+      "height": 464,
+      "init_callback": "0x4487bb",
+      "init_callback_name": "FUN_004487bb",
+      "flags": 0,
+      "item_count": 1,
+      "items_addr": "0x490f90",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x490c40",
+      "screen": "battle_prep2",
+      "x": 395,
+      "y": 160,
+      "width": 182,
+      "height": 300,
+      "init_callback": "0x44a0fc",
+      "init_callback_name": "FUN_0044a0fc",
+      "flags": 0,
+      "item_count": 9,
+      "items_addr": "0x490a48",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x490e60",
+      "screen": "battle_prep2",
+      "x": 395,
+      "y": 190,
+      "width": 182,
+      "height": 300,
+      "init_callback": "0x44a687",
+      "init_callback_name": "FUN_0044a687",
+      "flags": 0,
+      "item_count": 8,
+      "items_addr": "0x490ca0",
+      "initial_focus": 0
+    },
+    {
+      "addr": "0x490f30",
+      "screen": "battle_prep2",
+      "x": 395,
+      "y": 360,
+      "width": 64,
+      "height": 68,
+      "init_callback": "0x44a487",
+      "init_callback_name": "FUN_0044a487",
+      "flags": 0,
+      "item_count": 2,
+      "items_addr": "0x490ec0",
+      "initial_focus": 0
+    }
+  ],
+  "item_arrays": {
+    "0x489918": {
+      "owner_window": "0x4899f8",
+      "screen": "title",
+      "items": [
+        {
+          "index": 0,
+          "x": 179,
+          "y": 180,
+          "width": 125,
+          "height": 28,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41e2e9",
+          "callback_name": "FUN_0041e2e9",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 179,
+          "abs_y": 180
+        },
+        {
+          "index": 1,
+          "x": 348,
+          "y": 182,
+          "width": 125,
+          "height": 28,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41e42e",
+          "callback_name": "FUN_0041e42e",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 348,
+          "abs_y": 182
+        },
+        {
+          "index": 2,
+          "x": 178,
+          "y": 211,
+          "width": 128,
+          "height": 29,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41e4f3",
+          "callback_name": "FUN_0041e4f3",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 178,
+          "abs_y": 211
+        },
+        {
+          "index": 3,
+          "x": 345,
+          "y": 210,
+          "width": 128,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41ee5e",
+          "callback_name": "FUN_0041ee5e",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 345,
+          "abs_y": 210
+        }
+      ]
+    },
+    "0x48e0a8": {
+      "owner_window": "0x48e1c0",
+      "screen": "era_select",
+      "items": [
+        {
+          "index": 0,
+          "x": 33,
+          "y": 56,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x437eda",
+          "callback_name": "FUN_00437eda",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 266,
+          "abs_y": 148
+        },
+        {
+          "index": 1,
+          "x": 33,
+          "y": 92,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x437eda",
+          "callback_name": "FUN_00437eda",
+          "data": 1,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 266,
+          "abs_y": 184
+        },
+        {
+          "index": 2,
+          "x": 33,
+          "y": 128,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x437eda",
+          "callback_name": "FUN_00437eda",
+          "data": 2,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 266,
+          "abs_y": 220
+        },
+        {
+          "index": 3,
+          "x": 33,
+          "y": 164,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x437eda",
+          "callback_name": "FUN_00437eda",
+          "data": 3,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 266,
+          "abs_y": 256
+        },
+        {
+          "index": 4,
+          "x": 33,
+          "y": 200,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x437eda",
+          "callback_name": "FUN_00437eda",
+          "data": 4,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 266,
+          "abs_y": 292
+        }
+      ]
+    },
+    "0x489b98": {
+      "owner_window": "0x489cb0",
+      "screen": "era_select_variant",
+      "items": [
+        {
+          "index": 0,
+          "x": 33,
+          "y": 56,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41f302",
+          "callback_name": "FUN_0041f302",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 133,
+          "abs_y": 156
+        },
+        {
+          "index": 1,
+          "x": 33,
+          "y": 92,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41efb4",
+          "callback_name": "FUN_0041efb4",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 133,
+          "abs_y": 192
+        },
+        {
+          "index": 2,
+          "x": 33,
+          "y": 128,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41f3a1",
+          "callback_name": "FUN_0041f3a1",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 133,
+          "abs_y": 228
+        },
+        {
+          "index": 3,
+          "x": 33,
+          "y": 164,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41f426",
+          "callback_name": "FUN_0041f426",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 133,
+          "abs_y": 264
+        },
+        {
+          "index": 4,
+          "x": 33,
+          "y": 200,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41f4c7",
+          "callback_name": "FUN_0041f4c7",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 133,
+          "abs_y": 300
+        }
+      ]
+    },
+    "0x48ad70": {
+      "owner_window": "0x48e220",
+      "screen": "faction_select",
+      "items": [
+        {
+          "index": 0,
+          "x": 17,
+          "y": 56,
+          "width": 80,
+          "height": 280,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4258bb",
+          "callback_name": "FUN_004258bb",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 17,
+          "abs_y": 56
+        },
+        {
+          "index": 1,
+          "x": 118,
+          "y": 42,
+          "width": 18,
+          "height": 287,
+          "aux": 0,
+          "aux2": 1,
+          "callback": "0x4261de",
+          "callback_name": "FUN_004261de",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 118,
+          "abs_y": 42
+        }
+      ]
+    },
+    "0x48aad8": {
+      "owner_window": "0x48ab48",
+      "screen": "faction_select_rulerlist",
+      "items": [
+        {
+          "index": 0,
+          "x": 10,
+          "y": 56,
+          "width": 144,
+          "height": 357,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x424fa4",
+          "callback_name": "FUN_00424fa4",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 10,
+          "abs_y": 56
+        },
+        {
+          "index": 1,
+          "x": 168,
+          "y": 42,
+          "width": 18,
+          "height": 364,
+          "aux": 0,
+          "aux2": 1,
+          "callback": "0x4261de",
+          "callback_name": "FUN_004261de",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 168,
+          "abs_y": 42
+        }
+      ]
+    },
+    "0x48aba8": {
+      "owner_window": "0x48ac50",
+      "screen": "faction_select_rulerlist",
+      "items": [
+        {
+          "index": 0,
+          "x": 9,
+          "y": 40,
+          "width": 364,
+          "height": 360,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x42554f",
+          "callback_name": "FUN_0042554f",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 200,
+          "abs_y": 40
+        },
+        {
+          "index": 1,
+          "x": 428,
+          "y": 4,
+          "width": 18,
+          "height": 402,
+          "aux": 0,
+          "aux2": 1,
+          "callback": "0x4261de",
+          "callback_name": "FUN_004261de",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 619,
+          "abs_y": 4
+        },
+        {
+          "index": 2,
+          "x": 9,
+          "y": 12,
+          "width": 420,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x42568b",
+          "callback_name": "FUN_0042568b",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 200,
+          "abs_y": 12
+        }
+      ]
+    },
+    "0x48a5f8": {
+      "owner_window": "0x48a668",
+      "screen": "faction_select_scrollbar",
+      "items": [
+        {
+          "index": 0,
+          "x": 17,
+          "y": 56,
+          "width": 80,
+          "height": 280,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x425f8a",
+          "callback_name": "FUN_00425f8a",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 19,
+          "abs_y": 58
+        },
+        {
+          "index": 1,
+          "x": 118,
+          "y": 42,
+          "width": 18,
+          "height": 287,
+          "aux": 0,
+          "aux2": 1,
+          "callback": "0x4261de",
+          "callback_name": "FUN_004261de",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 120,
+          "abs_y": 44
+        }
+      ]
+    },
+    "0x48a9a8": {
+      "owner_window": "0x489de0",
+      "screen": "faction_select_left_panel",
+      "items": [
+        {
+          "index": 0,
+          "x": 17,
+          "y": 56,
+          "width": 80,
+          "height": 280,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x425f8a",
+          "callback_name": "FUN_00425f8a",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 17,
+          "abs_y": 56
+        },
+        {
+          "index": 1,
+          "x": 118,
+          "y": 42,
+          "width": 18,
+          "height": 287,
+          "aux": 0,
+          "aux2": 1,
+          "callback": "0x4261de",
+          "callback_name": "FUN_004261de",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 118,
+          "abs_y": 42
+        }
+      ]
+    },
+    "0x48a6c8": {
+      "owner_window": "0x48a888",
+      "screen": "world_map_hud",
+      "items": [
+        {
+          "index": 0,
+          "x": 0,
+          "y": 0,
+          "width": 640,
+          "height": 138,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x429634",
+          "callback_name": "FUN_00429634",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 0,
+          "abs_y": 0
+        },
+        {
+          "index": 1,
+          "x": 579,
+          "y": 14,
+          "width": 24,
+          "height": 24,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x429ad3",
+          "callback_name": "FUN_00429ad3",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 579,
+          "abs_y": 14
+        },
+        {
+          "index": 2,
+          "x": 600,
+          "y": 14,
+          "width": 24,
+          "height": 24,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x429c34",
+          "callback_name": "FUN_00429c34",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 600,
+          "abs_y": 14
+        },
+        {
+          "index": 3,
+          "x": 522,
+          "y": 138,
+          "width": 118,
+          "height": 342,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x42a1f3",
+          "callback_name": "FUN_0042a1f3",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 522,
+          "abs_y": 138
+        },
+        {
+          "index": 4,
+          "x": 112,
+          "y": 138,
+          "width": 410,
+          "height": 108,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x42a318",
+          "callback_name": "FUN_0042a318",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 112,
+          "abs_y": 138
+        },
+        {
+          "index": 5,
+          "x": 112,
+          "y": 246,
+          "width": 410,
+          "height": 118,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x42a5af",
+          "callback_name": "FUN_0042a5af",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 112,
+          "abs_y": 246
+        },
+        {
+          "index": 6,
+          "x": 0,
+          "y": 138,
+          "width": 112,
+          "height": 342,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x42a86b",
+          "callback_name": "FUN_0042a86b",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 0,
+          "abs_y": 138
+        },
+        {
+          "index": 7,
+          "x": 113,
+          "y": 365,
+          "width": 410,
+          "height": 114,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x42a70d",
+          "callback_name": "FUN_0042a70d",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 113,
+          "abs_y": 365
+        }
+      ]
+    },
+    "0x48a308": {
+      "owner_window": "0x48a340",
+      "screen": "world_map_market",
+      "items": [
+        {
+          "index": 0,
+          "x": 0,
+          "y": 0,
+          "width": 640,
+          "height": 480,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x423c46",
+          "callback_name": "FUN_00423c46",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 286,
+          "abs_y": 88
+        }
+      ]
+    },
+    "0x48a3a0": {
+      "owner_window": "0x48a598",
+      "screen": "world_map_market",
+      "items": [
+        {
+          "index": 0,
+          "x": 18,
+          "y": 50,
+          "width": 100,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x427893",
+          "callback_name": "FUN_00427893",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 185,
+          "abs_y": 138
+        },
+        {
+          "index": 1,
+          "x": 18,
+          "y": 78,
+          "width": 100,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x426508",
+          "callback_name": "FUN_00426508",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 185,
+          "abs_y": 166
+        },
+        {
+          "index": 2,
+          "x": 18,
+          "y": 106,
+          "width": 100,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4279eb",
+          "callback_name": "FUN_004279eb",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 185,
+          "abs_y": 194
+        },
+        {
+          "index": 3,
+          "x": 18,
+          "y": 134,
+          "width": 100,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4240cf",
+          "callback_name": "FUN_004240cf",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 185,
+          "abs_y": 222
+        },
+        {
+          "index": 4,
+          "x": 18,
+          "y": 162,
+          "width": 100,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x425ca2",
+          "callback_name": "FUN_00425ca2",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 185,
+          "abs_y": 250
+        },
+        {
+          "index": 5,
+          "x": 18,
+          "y": 190,
+          "width": 100,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x42807a",
+          "callback_name": "FUN_0042807a",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 185,
+          "abs_y": 278
+        },
+        {
+          "index": 6,
+          "x": 18,
+          "y": 218,
+          "width": 100,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4288c3",
+          "callback_name": "FUN_004288c3",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 185,
+          "abs_y": 306
+        },
+        {
+          "index": 7,
+          "x": 18,
+          "y": 246,
+          "width": 100,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x42893e",
+          "callback_name": "FUN_0042893e",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 185,
+          "abs_y": 334
+        },
+        {
+          "index": 8,
+          "x": 18,
+          "y": 274,
+          "width": 100,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x427fe0",
+          "callback_name": "FUN_00427fe0",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 185,
+          "abs_y": 362
+        }
+      ]
+    },
+    "0x489d10": {
+      "owner_window": "0x489d80",
+      "screen": "world_map_menu",
+      "items": [
+        {
+          "index": 0,
+          "x": 0,
+          "y": 0,
+          "width": 68,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41f62d",
+          "callback_name": "FUN_0041f62d",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 0,
+          "abs_y": 0
+        },
+        {
+          "index": 1,
+          "x": 0,
+          "y": 30,
+          "width": 68,
+          "height": 29,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41f6aa",
+          "callback_name": "FUN_0041f6aa",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 0,
+          "abs_y": 30
+        }
+      ]
+    },
+    "0x48aea0": {
+      "owner_window": "0x48af38",
+      "screen": "world_map_dialog",
+      "items": [
+        {
+          "index": 0,
+          "x": 4,
+          "y": 54,
+          "width": 405,
+          "height": 258,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4252b8",
+          "callback_name": "FUN_004252b8",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 118,
+          "abs_y": 108
+        }
+      ]
+    },
+    "0x489a58": {
+      "owner_window": "0x489b38",
+      "screen": "settings",
+      "items": [
+        {
+          "index": 0,
+          "x": 68,
+          "y": 96,
+          "width": 157,
+          "height": 16,
+          "aux": 0,
+          "aux2": 2,
+          "callback": "0x41e8c8",
+          "callback_name": "FUN_0041e8c8",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 272,
+          "abs_y": 336
+        },
+        {
+          "index": 1,
+          "x": 68,
+          "y": 122,
+          "width": 157,
+          "height": 16,
+          "aux": 0,
+          "aux2": 2,
+          "callback": "0x41e6b2",
+          "callback_name": "FUN_0041e6b2",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 272,
+          "abs_y": 362
+        },
+        {
+          "index": 2,
+          "x": 73,
+          "y": 65,
+          "width": 56,
+          "height": 19,
+          "aux": 0,
+          "aux2": 2,
+          "callback": "0x41ed1a",
+          "callback_name": "FUN_0041ed1a",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 277,
+          "abs_y": 305
+        },
+        {
+          "index": 3,
+          "x": 144,
+          "y": 65,
+          "width": 56,
+          "height": 19,
+          "aux": 0,
+          "aux2": 2,
+          "callback": "0x41edbc",
+          "callback_name": "FUN_0041edbc",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 348,
+          "abs_y": 305
+        }
+      ]
+    },
+    "0x491bc8": {
+      "owner_window": "0x491cd0",
+      "screen": "policy_yield",
+      "items": [
+        {
+          "index": 0,
+          "x": 15,
+          "y": 52,
+          "width": 100,
+          "height": 22,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44ec57",
+          "callback_name": "FUN_0044ec57",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 162,
+          "abs_y": 76
+        },
+        {
+          "index": 1,
+          "x": 15,
+          "y": 76,
+          "width": 100,
+          "height": 22,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44ed1d",
+          "callback_name": "FUN_0044ed1d",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 162,
+          "abs_y": 100
+        },
+        {
+          "index": 2,
+          "x": 15,
+          "y": 100,
+          "width": 100,
+          "height": 22,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44ee0f",
+          "callback_name": "FUN_0044ee0f",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 162,
+          "abs_y": 124
+        }
+      ]
+    },
+    "0x487408": {
+      "owner_window": "0x487558",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 16,
+          "y": 52,
+          "width": 80,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41334f",
+          "callback_name": "FUN_0041334f",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 183,
+          "abs_y": 76
+        },
+        {
+          "index": 1,
+          "x": 16,
+          "y": 76,
+          "width": 80,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x415c89",
+          "callback_name": "FUN_00415c89",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 183,
+          "abs_y": 100
+        },
+        {
+          "index": 2,
+          "x": 16,
+          "y": 100,
+          "width": 80,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x414fb0",
+          "callback_name": "FUN_00414fb0",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 183,
+          "abs_y": 124
+        },
+        {
+          "index": 3,
+          "x": 16,
+          "y": 124,
+          "width": 80,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4150d5",
+          "callback_name": "FUN_004150d5",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 183,
+          "abs_y": 148
+        },
+        {
+          "index": 4,
+          "x": 16,
+          "y": 148,
+          "width": 80,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4118f0",
+          "callback_name": "FUN_004118f0",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 183,
+          "abs_y": 172
+        },
+        {
+          "index": 5,
+          "x": 16,
+          "y": 172,
+          "width": 80,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4119cf",
+          "callback_name": "FUN_004119cf",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 183,
+          "abs_y": 196
+        }
+      ]
+    },
+    "0x4886d8": {
+      "owner_window": "0x4887f0",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 16,
+          "y": 52,
+          "width": 80,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x419023",
+          "callback_name": "FUN_00419023",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 183,
+          "abs_y": 127
+        },
+        {
+          "index": 1,
+          "x": 16,
+          "y": 76,
+          "width": 80,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x419c3d",
+          "callback_name": "FUN_00419c3d",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 183,
+          "abs_y": 151
+        },
+        {
+          "index": 2,
+          "x": 16,
+          "y": 100,
+          "width": 80,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x419d1c",
+          "callback_name": "FUN_00419d1c",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 183,
+          "abs_y": 175
+        },
+        {
+          "index": 3,
+          "x": 16,
+          "y": 124,
+          "width": 80,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x419e23",
+          "callback_name": "FUN_00419e23",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 183,
+          "abs_y": 199
+        },
+        {
+          "index": 4,
+          "x": 16,
+          "y": 148,
+          "width": 80,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x419a20",
+          "callback_name": "FUN_00419a20",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 183,
+          "abs_y": 223
+        }
+      ]
+    },
+    "0x487a00": {
+      "owner_window": "0x487a98",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 419,
+          "y": 36,
+          "width": 87,
+          "height": 37,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41a994",
+          "callback_name": "FUN_0041a994",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 419,
+          "abs_y": 444
+        }
+      ]
+    },
+    "0x487958": {
+      "owner_window": "0x487a38",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 333,
+          "y": 36,
+          "width": 87,
+          "height": 37,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41a7ce",
+          "callback_name": "FUN_0041a7ce",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 333,
+          "abs_y": 444
+        },
+        {
+          "index": 1,
+          "x": 420,
+          "y": 36,
+          "width": 86,
+          "height": 37,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41a923",
+          "callback_name": "FUN_0041a923",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 420,
+          "abs_y": 444
+        },
+        {
+          "index": 2,
+          "x": 546,
+          "y": 36,
+          "width": 87,
+          "height": 37,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41a9f3",
+          "callback_name": "FUN_0041a9f3",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 546,
+          "abs_y": 444
+        }
+      ]
+    },
+    "0x487618": {
+      "owner_window": "0x487730",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 33,
+          "y": 56,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x411be4",
+          "callback_name": "FUN_00411be4",
+          "data": 1,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 138,
+          "abs_y": 292
+        },
+        {
+          "index": 1,
+          "x": 33,
+          "y": 92,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x411be4",
+          "callback_name": "FUN_00411be4",
+          "data": 2,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 138,
+          "abs_y": 328
+        },
+        {
+          "index": 2,
+          "x": 33,
+          "y": 128,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x411be4",
+          "callback_name": "FUN_00411be4",
+          "data": 3,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 138,
+          "abs_y": 364
+        },
+        {
+          "index": 3,
+          "x": 33,
+          "y": 164,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x411be4",
+          "callback_name": "FUN_00411be4",
+          "data": 4,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 138,
+          "abs_y": 400
+        },
+        {
+          "index": 4,
+          "x": 33,
+          "y": 200,
+          "width": 120,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x411be4",
+          "callback_name": "FUN_00411be4",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 138,
+          "abs_y": 436
+        }
+      ]
+    },
+    "0x487790": {
+      "owner_window": "0x4884e8",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 8,
+          "y": 80,
+          "width": 355,
+          "height": 122,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x415904",
+          "callback_name": "FUN_00415904",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 122,
+          "abs_y": 134
+        },
+        {
+          "index": 1,
+          "x": 8,
+          "y": 58,
+          "width": 556,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x415708",
+          "callback_name": "FUN_00415708",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 122,
+          "abs_y": 112
+        },
+        {
+          "index": 2,
+          "x": 390,
+          "y": 50,
+          "width": 18,
+          "height": 165,
+          "aux": 0,
+          "aux2": 1,
+          "callback": "0x4261de",
+          "callback_name": "FUN_004261de",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 504,
+          "abs_y": 104
+        }
+      ]
+    },
+    "0x487fd0": {
+      "owner_window": "0x488040",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 185,
+          "y": 36,
+          "width": 68,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41463e",
+          "callback_name": "FUN_0041463e",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 489,
+          "abs_y": 444
+        },
+        {
+          "index": 1,
+          "x": 253,
+          "y": 36,
+          "width": 67,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x414756",
+          "callback_name": "FUN_00414756",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 557,
+          "abs_y": 444
+        }
+      ]
+    },
+    "0x4880a0": {
+      "owner_window": "0x4880d8",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 124,
+          "y": 15,
+          "width": 169,
+          "height": 13,
+          "aux": 0,
+          "aux2": 2,
+          "callback": "0x414a31",
+          "callback_name": "FUN_00414a31",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 124,
+          "abs_y": 423
+        }
+      ]
+    },
+    "0x488138": {
+      "owner_window": "0x4881e0",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 36,
+          "y": 35,
+          "width": 520,
+          "height": 228,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x413c32",
+          "callback_name": "FUN_00413c32",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 36,
+          "abs_y": 182
+        },
+        {
+          "index": 1,
+          "x": 70,
+          "y": 12,
+          "width": 556,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x414090",
+          "callback_name": "FUN_00414090",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 70,
+          "abs_y": 159
+        },
+        {
+          "index": 2,
+          "x": 5,
+          "y": 5,
+          "width": 18,
+          "height": 253,
+          "aux": 0,
+          "aux2": 1,
+          "callback": "0x4261de",
+          "callback_name": "FUN_004261de",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 5,
+          "abs_y": 152
+        }
+      ]
+    },
+    "0x488358": {
+      "owner_window": "0x4883c8",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 218,
+          "y": 10,
+          "width": 30,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4135d9",
+          "callback_name": "FUN_004135d9",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 378,
+          "abs_y": 130
+        },
+        {
+          "index": 1,
+          "x": 258,
+          "y": 10,
+          "width": 30,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4136ca",
+          "callback_name": "FUN_004136ca",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 418,
+          "abs_y": 130
+        }
+      ]
+    },
+    "0x4885a8": {
+      "owner_window": "0x488618",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 10,
+          "y": 58,
+          "width": 168,
+          "height": 140,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4252b8",
+          "callback_name": "FUN_004252b8",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 476,
+          "abs_y": 128
+        },
+        {
+          "index": 1,
+          "x": 151,
+          "y": 48,
+          "width": 19,
+          "height": 174,
+          "aux": 0,
+          "aux2": 1,
+          "callback": "0x4261de",
+          "callback_name": "FUN_004261de",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 617,
+          "abs_y": 118
+        }
+      ]
+    },
+    "0x488970": {
+      "owner_window": "0x488a50",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 8,
+          "y": 80,
+          "width": 355,
+          "height": 122,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41a187",
+          "callback_name": "FUN_0041a187",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 102,
+          "abs_y": 187
+        },
+        {
+          "index": 1,
+          "x": 48,
+          "y": 58,
+          "width": 556,
+          "height": 20,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x415708",
+          "callback_name": "FUN_00415708",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 142,
+          "abs_y": 165
+        },
+        {
+          "index": 2,
+          "x": 112,
+          "y": 230,
+          "width": 87,
+          "height": 37,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41a4e6",
+          "callback_name": "FUN_0041a4e6",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 206,
+          "abs_y": 337
+        },
+        {
+          "index": 3,
+          "x": 285,
+          "y": 230,
+          "width": 87,
+          "height": 37,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41a68f",
+          "callback_name": "FUN_0041a68f",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 379,
+          "abs_y": 337
+        }
+      ]
+    },
+    "0x487af8": {
+      "owner_window": "0x487dd0",
+      "screen": "battle_prep",
+      "items": [
+        {
+          "index": 0,
+          "x": 4,
+          "y": 8,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 155
+        },
+        {
+          "index": 1,
+          "x": 4,
+          "y": 31,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 1,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 178
+        },
+        {
+          "index": 2,
+          "x": 4,
+          "y": 54,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 2,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 201
+        },
+        {
+          "index": 3,
+          "x": 4,
+          "y": 77,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 3,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 224
+        },
+        {
+          "index": 4,
+          "x": 4,
+          "y": 100,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 4,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 247
+        },
+        {
+          "index": 5,
+          "x": 4,
+          "y": 123,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 5,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 270
+        },
+        {
+          "index": 6,
+          "x": 4,
+          "y": 146,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 6,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 293
+        },
+        {
+          "index": 7,
+          "x": 4,
+          "y": 169,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 7,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 316
+        },
+        {
+          "index": 8,
+          "x": 4,
+          "y": 192,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 8,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 339
+        },
+        {
+          "index": 9,
+          "x": 4,
+          "y": 215,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 9,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 362
+        },
+        {
+          "index": 10,
+          "x": 4,
+          "y": 238,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 10,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 385
+        },
+        {
+          "index": 11,
+          "x": 4,
+          "y": 261,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 11,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 408
+        },
+        {
+          "index": 12,
+          "x": 4,
+          "y": 284,
+          "width": 150,
+          "height": 23,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x41719c",
+          "callback_name": "FUN_0041719c",
+          "data": 12,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 538,
+          "abs_y": 431
+        }
+      ]
+    },
+    "0x48f190": {
+      "owner_window": "0x48f3f8",
+      "screen": "battle",
+      "items": [
+        {
+          "index": 0,
+          "x": 16,
+          "y": 50,
+          "width": 100,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4450ae",
+          "callback_name": "FUN_004450ae",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 544,
+          "abs_y": 50
+        },
+        {
+          "index": 1,
+          "x": 16,
+          "y": 77,
+          "width": 100,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4450ae",
+          "callback_name": "FUN_004450ae",
+          "data": 1,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 544,
+          "abs_y": 77
+        },
+        {
+          "index": 2,
+          "x": 16,
+          "y": 104,
+          "width": 100,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4450ae",
+          "callback_name": "FUN_004450ae",
+          "data": 2,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 544,
+          "abs_y": 104
+        },
+        {
+          "index": 3,
+          "x": 16,
+          "y": 131,
+          "width": 100,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4450ae",
+          "callback_name": "FUN_004450ae",
+          "data": 3,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 544,
+          "abs_y": 131
+        },
+        {
+          "index": 4,
+          "x": 16,
+          "y": 158,
+          "width": 100,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4450ae",
+          "callback_name": "FUN_004450ae",
+          "data": 4,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 544,
+          "abs_y": 158
+        },
+        {
+          "index": 5,
+          "x": 16,
+          "y": 185,
+          "width": 100,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4451c3",
+          "callback_name": "FUN_004451c3",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 544,
+          "abs_y": 185
+        },
+        {
+          "index": 6,
+          "x": 16,
+          "y": 212,
+          "width": 100,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4450ae",
+          "callback_name": "FUN_004450ae",
+          "data": 5,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 544,
+          "abs_y": 212
+        },
+        {
+          "index": 7,
+          "x": 16,
+          "y": 239,
+          "width": 100,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4453c2",
+          "callback_name": "FUN_004453c2",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 544,
+          "abs_y": 239
+        },
+        {
+          "index": 8,
+          "x": 16,
+          "y": 266,
+          "width": 100,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x445491",
+          "callback_name": "FUN_00445491",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 544,
+          "abs_y": 266
+        },
+        {
+          "index": 9,
+          "x": 16,
+          "y": 293,
+          "width": 100,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x445282",
+          "callback_name": "FUN_00445282",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 544,
+          "abs_y": 293
+        },
+        {
+          "index": 10,
+          "x": 16,
+          "y": 320,
+          "width": 100,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44554a",
+          "callback_name": "FUN_0044554a",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 544,
+          "abs_y": 320
+        }
+      ]
+    },
+    "0x48f458": {
+      "owner_window": "0x48f618",
+      "screen": "battle",
+      "items": [
+        {
+          "index": 0,
+          "x": 18,
+          "y": 50,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x445603",
+          "callback_name": "FUN_00445603",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 546,
+          "abs_y": 75
+        },
+        {
+          "index": 1,
+          "x": 18,
+          "y": 76,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x445603",
+          "callback_name": "FUN_00445603",
+          "data": 1,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 546,
+          "abs_y": 101
+        },
+        {
+          "index": 2,
+          "x": 18,
+          "y": 102,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x445603",
+          "callback_name": "FUN_00445603",
+          "data": 2,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 546,
+          "abs_y": 127
+        },
+        {
+          "index": 3,
+          "x": 18,
+          "y": 128,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x445603",
+          "callback_name": "FUN_00445603",
+          "data": 3,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 546,
+          "abs_y": 153
+        },
+        {
+          "index": 4,
+          "x": 18,
+          "y": 154,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x445603",
+          "callback_name": "FUN_00445603",
+          "data": 4,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 546,
+          "abs_y": 179
+        },
+        {
+          "index": 5,
+          "x": 18,
+          "y": 180,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x445603",
+          "callback_name": "FUN_00445603",
+          "data": 5,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 546,
+          "abs_y": 205
+        },
+        {
+          "index": 6,
+          "x": 18,
+          "y": 206,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x445603",
+          "callback_name": "FUN_00445603",
+          "data": 6,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 546,
+          "abs_y": 231
+        },
+        {
+          "index": 7,
+          "x": 18,
+          "y": 232,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x445603",
+          "callback_name": "FUN_00445603",
+          "data": 7,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 546,
+          "abs_y": 257
+        }
+      ]
+    },
+    "0x48f6d8": {
+      "owner_window": "0x48f710",
+      "screen": "battle",
+      "items": [
+        {
+          "index": 0,
+          "x": 0,
+          "y": 0,
+          "width": 640,
+          "height": 480,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44636d",
+          "callback_name": "FUN_0044636d",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 0,
+          "abs_y": 0
+        }
+      ]
+    },
+    "0x4905d0": {
+      "owner_window": "0x490870",
+      "screen": "battle_prep2",
+      "items": [
+        {
+          "index": 0,
+          "x": 466,
+          "y": 84,
+          "width": 140,
+          "height": 76,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x449780",
+          "callback_name": "FUN_00449780",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 466,
+          "abs_y": 84
+        },
+        {
+          "index": 1,
+          "x": 466,
+          "y": 162,
+          "width": 140,
+          "height": 76,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x449780",
+          "callback_name": "FUN_00449780",
+          "data": 1,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 466,
+          "abs_y": 162
+        },
+        {
+          "index": 2,
+          "x": 466,
+          "y": 240,
+          "width": 140,
+          "height": 76,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x449780",
+          "callback_name": "FUN_00449780",
+          "data": 2,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 466,
+          "abs_y": 240
+        },
+        {
+          "index": 3,
+          "x": 466,
+          "y": 318,
+          "width": 140,
+          "height": 76,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x449780",
+          "callback_name": "FUN_00449780",
+          "data": 3,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 466,
+          "abs_y": 318
+        },
+        {
+          "index": 4,
+          "x": 466,
+          "y": 396,
+          "width": 140,
+          "height": 76,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x449780",
+          "callback_name": "FUN_00449780",
+          "data": 4,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 466,
+          "abs_y": 396
+        },
+        {
+          "index": 5,
+          "x": 34,
+          "y": 84,
+          "width": 140,
+          "height": 76,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44960b",
+          "callback_name": "FUN_0044960b",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 34,
+          "abs_y": 84
+        },
+        {
+          "index": 6,
+          "x": 34,
+          "y": 162,
+          "width": 140,
+          "height": 76,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44960b",
+          "callback_name": "FUN_0044960b",
+          "data": 1,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 34,
+          "abs_y": 162
+        },
+        {
+          "index": 7,
+          "x": 34,
+          "y": 240,
+          "width": 140,
+          "height": 76,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44960b",
+          "callback_name": "FUN_0044960b",
+          "data": 2,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 34,
+          "abs_y": 240
+        },
+        {
+          "index": 8,
+          "x": 34,
+          "y": 318,
+          "width": 140,
+          "height": 76,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44960b",
+          "callback_name": "FUN_0044960b",
+          "data": 3,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 34,
+          "abs_y": 318
+        },
+        {
+          "index": 9,
+          "x": 34,
+          "y": 396,
+          "width": 140,
+          "height": 76,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44960b",
+          "callback_name": "FUN_0044960b",
+          "data": 4,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 34,
+          "abs_y": 396
+        },
+        {
+          "index": 10,
+          "x": 189,
+          "y": 8,
+          "width": 120,
+          "height": 120,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x449fcd",
+          "callback_name": "FUN_00449fcd",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 189,
+          "abs_y": 8
+        },
+        {
+          "index": 11,
+          "x": 347,
+          "y": 8,
+          "width": 120,
+          "height": 120,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a0b4",
+          "callback_name": "FUN_0044a0b4",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 347,
+          "abs_y": 8
+        }
+      ]
+    },
+    "0x4908d0": {
+      "owner_window": "0x4909e8",
+      "screen": "battle_prep2",
+      "items": [
+        {
+          "index": 0,
+          "x": 16,
+          "y": 4,
+          "width": 80,
+          "height": 22,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x448d3c",
+          "callback_name": "FUN_00448d3c",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 281,
+          "abs_y": 341
+        },
+        {
+          "index": 1,
+          "x": 16,
+          "y": 26,
+          "width": 80,
+          "height": 22,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x448e71",
+          "callback_name": "FUN_00448e71",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 281,
+          "abs_y": 363
+        },
+        {
+          "index": 2,
+          "x": 16,
+          "y": 48,
+          "width": 80,
+          "height": 22,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x448f23",
+          "callback_name": "FUN_00448f23",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 281,
+          "abs_y": 385
+        },
+        {
+          "index": 3,
+          "x": 16,
+          "y": 70,
+          "width": 80,
+          "height": 22,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x448fd5",
+          "callback_name": "FUN_00448fd5",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 281,
+          "abs_y": 407
+        },
+        {
+          "index": 4,
+          "x": 16,
+          "y": 92,
+          "width": 80,
+          "height": 22,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x4490cf",
+          "callback_name": "FUN_004490cf",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 281,
+          "abs_y": 429
+        }
+      ]
+    },
+    "0x490fc8": {
+      "owner_window": "0x491000",
+      "screen": "battle_prep2",
+      "items": [
+        {
+          "index": 0,
+          "x": 0,
+          "y": 0,
+          "width": 19,
+          "height": 464,
+          "aux": 0,
+          "aux2": 1,
+          "callback": "0x448a6b",
+          "callback_name": "FUN_00448a6b",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 616,
+          "abs_y": 10
+        }
+      ]
+    },
+    "0x490f90": {
+      "owner_window": "0x491060",
+      "screen": "battle_prep2",
+      "items": [
+        {
+          "index": 0,
+          "x": 0,
+          "y": 0,
+          "width": 19,
+          "height": 464,
+          "aux": 0,
+          "aux2": 1,
+          "callback": "0x448a6b",
+          "callback_name": "FUN_00448a6b",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 5,
+          "abs_y": 10
+        }
+      ]
+    },
+    "0x490a48": {
+      "owner_window": "0x490c40",
+      "screen": "battle_prep2",
+      "items": [
+        {
+          "index": 0,
+          "x": 8,
+          "y": 50,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a26f",
+          "callback_name": "FUN_0044a26f",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 210
+        },
+        {
+          "index": 1,
+          "x": 8,
+          "y": 76,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a26f",
+          "callback_name": "FUN_0044a26f",
+          "data": 1,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 236
+        },
+        {
+          "index": 2,
+          "x": 8,
+          "y": 102,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a26f",
+          "callback_name": "FUN_0044a26f",
+          "data": 2,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 262
+        },
+        {
+          "index": 3,
+          "x": 8,
+          "y": 128,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a26f",
+          "callback_name": "FUN_0044a26f",
+          "data": 3,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 288
+        },
+        {
+          "index": 4,
+          "x": 8,
+          "y": 154,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a26f",
+          "callback_name": "FUN_0044a26f",
+          "data": 4,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 314
+        },
+        {
+          "index": 5,
+          "x": 8,
+          "y": 180,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a26f",
+          "callback_name": "FUN_0044a26f",
+          "data": 5,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 340
+        },
+        {
+          "index": 6,
+          "x": 8,
+          "y": 206,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a26f",
+          "callback_name": "FUN_0044a26f",
+          "data": 6,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 366
+        },
+        {
+          "index": 7,
+          "x": 8,
+          "y": 232,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a26f",
+          "callback_name": "FUN_0044a26f",
+          "data": 7,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 392
+        },
+        {
+          "index": 8,
+          "x": 8,
+          "y": 258,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a26f",
+          "callback_name": "FUN_0044a26f",
+          "data": 8,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 418
+        }
+      ]
+    },
+    "0x490ca0": {
+      "owner_window": "0x490e60",
+      "screen": "battle_prep2",
+      "items": [
+        {
+          "index": 0,
+          "x": 8,
+          "y": 50,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a800",
+          "callback_name": "FUN_0044a800",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 240
+        },
+        {
+          "index": 1,
+          "x": 8,
+          "y": 76,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a800",
+          "callback_name": "FUN_0044a800",
+          "data": 1,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 266
+        },
+        {
+          "index": 2,
+          "x": 8,
+          "y": 102,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a800",
+          "callback_name": "FUN_0044a800",
+          "data": 2,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 292
+        },
+        {
+          "index": 3,
+          "x": 8,
+          "y": 128,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a800",
+          "callback_name": "FUN_0044a800",
+          "data": 3,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 318
+        },
+        {
+          "index": 4,
+          "x": 8,
+          "y": 154,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a800",
+          "callback_name": "FUN_0044a800",
+          "data": 4,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 344
+        },
+        {
+          "index": 5,
+          "x": 8,
+          "y": 180,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a800",
+          "callback_name": "FUN_0044a800",
+          "data": 5,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 370
+        },
+        {
+          "index": 6,
+          "x": 8,
+          "y": 206,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a800",
+          "callback_name": "FUN_0044a800",
+          "data": 6,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 396
+        },
+        {
+          "index": 7,
+          "x": 8,
+          "y": 232,
+          "width": 150,
+          "height": 26,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a800",
+          "callback_name": "FUN_0044a800",
+          "data": 7,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 403,
+          "abs_y": 422
+        }
+      ]
+    },
+    "0x490ec0": {
+      "owner_window": "0x490f30",
+      "screen": "battle_prep2",
+      "items": [
+        {
+          "index": 0,
+          "x": 12,
+          "y": 11,
+          "width": 150,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a5c5",
+          "callback_name": "FUN_0044a5c5",
+          "data": 1,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 407,
+          "abs_y": 371
+        },
+        {
+          "index": 1,
+          "x": 12,
+          "y": 41,
+          "width": 150,
+          "height": 30,
+          "aux": 0,
+          "aux2": 0,
+          "callback": "0x44a5c5",
+          "callback_name": "FUN_0044a5c5",
+          "data": 0,
+          "extra": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "abs_x": 407,
+          "abs_y": 401
+        }
+      ]
+    }
+  }
+}
