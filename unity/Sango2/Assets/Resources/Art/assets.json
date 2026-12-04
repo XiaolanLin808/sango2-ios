@@ -1,0 +1,16 @@
+{
+  "pak": "Sango2.pak",
+  "index": "sango2.index.json",
+  "bakedGroups": [
+    "MENU",
+    "MAP",
+    "POLICY",
+    "JEWEL"
+  ],
+  "runtimeGroups": [
+    "FORCE",
+    "MAJOR",
+    "MAGIC",
+    "BG"
+  ]
+}

@@ -1,0 +1,485 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bed48e6d81a29174bab29f8a5960b8b4, type: 3}
+  m_Name: ArtIndex
+  m_EditorClassIdentifier: Assembly-CSharp::Sango2.ArtIndex
+  entries:
+  - GamePath: SHAPE\JEWEL\BOOK01.SHP
+    ResourcePath: Art/JEWEL/BOOK01
+  - GamePath: SHAPE\JEWEL\BOOK02.SHP
+    ResourcePath: Art/JEWEL/BOOK02
+  - GamePath: SHAPE\JEWEL\BOOK03.SHP
+    ResourcePath: Art/JEWEL/BOOK03
+  - GamePath: SHAPE\JEWEL\BOOK04.SHP
+    ResourcePath: Art/JEWEL/BOOK04
+  - GamePath: SHAPE\JEWEL\BOOK05.SHP
+    ResourcePath: Art/JEWEL/BOOK05
+  - GamePath: SHAPE\JEWEL\BOOK06.SHP
+    ResourcePath: Art/JEWEL/BOOK06
+  - GamePath: SHAPE\JEWEL\BOOK07.SHP
+    ResourcePath: Art/JEWEL/BOOK07
+  - GamePath: SHAPE\JEWEL\BOOK08.SHP
+    ResourcePath: Art/JEWEL/BOOK08
+  - GamePath: SHAPE\JEWEL\BOOK09.SHP
+    ResourcePath: Art/JEWEL/BOOK09
+  - GamePath: SHAPE\JEWEL\BOOK10.SHP
+    ResourcePath: Art/JEWEL/BOOK10
+  - GamePath: SHAPE\JEWEL\HORSEHA.SHP
+    ResourcePath: Art/JEWEL/HORSEHA
+  - GamePath: SHAPE\JEWEL\HORSEHB.SHP
+    ResourcePath: Art/JEWEL/HORSEHB
+  - GamePath: SHAPE\JEWEL\HORSEHC.SHP
+    ResourcePath: Art/JEWEL/HORSEHC
+  - GamePath: SHAPE\JEWEL\HORSEHD.SHP
+    ResourcePath: Art/JEWEL/HORSEHD
+  - GamePath: SHAPE\JEWEL\HORSEHE.SHP
+    ResourcePath: Art/JEWEL/HORSEHE
+  - GamePath: SHAPE\JEWEL\HORSEHF.SHP
+    ResourcePath: Art/JEWEL/HORSEHF
+  - GamePath: SHAPE\JEWEL\HORSEHG.SHP
+    ResourcePath: Art/JEWEL/HORSEHG
+  - GamePath: SHAPE\JEWEL\HORSEHH.SHP
+    ResourcePath: Art/JEWEL/HORSEHH
+  - GamePath: SHAPE\JEWEL\JEWEL01.SHP
+    ResourcePath: Art/JEWEL/JEWEL01
+  - GamePath: SHAPE\JEWEL\JEWEL02.SHP
+    ResourcePath: Art/JEWEL/JEWEL02
+  - GamePath: SHAPE\JEWEL\JEWEL03.SHP
+    ResourcePath: Art/JEWEL/JEWEL03
+  - GamePath: SHAPE\JEWEL\JEWEL04.SHP
+    ResourcePath: Art/JEWEL/JEWEL04
+  - GamePath: SHAPE\JEWEL\JEWEL05.SHP
+    ResourcePath: Art/JEWEL/JEWEL05
+  - GamePath: SHAPE\JEWEL\WEAPONA1.SHP
+    ResourcePath: Art/JEWEL/WEAPONA1
+  - GamePath: SHAPE\JEWEL\WEAPONA2.SHP
+    ResourcePath: Art/JEWEL/WEAPONA2
+  - GamePath: SHAPE\JEWEL\WEAPONA3.SHP
+    ResourcePath: Art/JEWEL/WEAPONA3
+  - GamePath: SHAPE\JEWEL\WEAPONA4.SHP
+    ResourcePath: Art/JEWEL/WEAPONA4
+  - GamePath: SHAPE\JEWEL\WEAPONA5.SHP
+    ResourcePath: Art/JEWEL/WEAPONA5
+  - GamePath: SHAPE\JEWEL\WEAPONA6.SHP
+    ResourcePath: Art/JEWEL/WEAPONA6
+  - GamePath: SHAPE\JEWEL\WEAPONA7.SHP
+    ResourcePath: Art/JEWEL/WEAPONA7
+  - GamePath: SHAPE\JEWEL\WEAPONA8.SHP
+    ResourcePath: Art/JEWEL/WEAPONA8
+  - GamePath: SHAPE\JEWEL\WEAPONA9.SHP
+    ResourcePath: Art/JEWEL/WEAPONA9
+  - GamePath: SHAPE\JEWEL\WEAPONAA.SHP
+    ResourcePath: Art/JEWEL/WEAPONAA
+  - GamePath: SHAPE\JEWEL\WEAPONAB.SHP
+    ResourcePath: Art/JEWEL/WEAPONAB
+  - GamePath: SHAPE\JEWEL\WEAPONB1.SHP
+    ResourcePath: Art/JEWEL/WEAPONB1
+  - GamePath: SHAPE\JEWEL\WEAPONB2.SHP
+    ResourcePath: Art/JEWEL/WEAPONB2
+  - GamePath: SHAPE\JEWEL\WEAPONB3.SHP
+    ResourcePath: Art/JEWEL/WEAPONB3
+  - GamePath: SHAPE\JEWEL\WEAPONB4.SHP
+    ResourcePath: Art/JEWEL/WEAPONB4
+  - GamePath: SHAPE\JEWEL\WEAPONB5.SHP
+    ResourcePath: Art/JEWEL/WEAPONB5
+  - GamePath: SHAPE\JEWEL\WEAPONB6.SHP
+    ResourcePath: Art/JEWEL/WEAPONB6
+  - GamePath: SHAPE\JEWEL\WEAPONB7.SHP
+    ResourcePath: Art/JEWEL/WEAPONB7
+  - GamePath: SHAPE\JEWEL\WEAPONB8.SHP
+    ResourcePath: Art/JEWEL/WEAPONB8
+  - GamePath: SHAPE\JEWEL\WEAPONC1.SHP
+    ResourcePath: Art/JEWEL/WEAPONC1
+  - GamePath: SHAPE\JEWEL\WEAPONC2.SHP
+    ResourcePath: Art/JEWEL/WEAPONC2
+  - GamePath: SHAPE\JEWEL\WEAPONC3.SHP
+    ResourcePath: Art/JEWEL/WEAPONC3
+  - GamePath: SHAPE\JEWEL\WEAPONC4.SHP
+    ResourcePath: Art/JEWEL/WEAPONC4
+  - GamePath: SHAPE\JEWEL\WEAPONC5.SHP
+    ResourcePath: Art/JEWEL/WEAPONC5
+  - GamePath: SHAPE\JEWEL\WEAPONC6.SHP
+    ResourcePath: Art/JEWEL/WEAPONC6
+  - GamePath: SHAPE\JEWEL\WEAPONC7.SHP
+    ResourcePath: Art/JEWEL/WEAPONC7
+  - GamePath: SHAPE\JEWEL\WEAPOND1.SHP
+    ResourcePath: Art/JEWEL/WEAPOND1
+  - GamePath: SHAPE\JEWEL\WEAPOND2.SHP
+    ResourcePath: Art/JEWEL/WEAPOND2
+  - GamePath: SHAPE\JEWEL\WEAPOND3.SHP
+    ResourcePath: Art/JEWEL/WEAPOND3
+  - GamePath: SHAPE\JEWEL\WEAPOND4.SHP
+    ResourcePath: Art/JEWEL/WEAPOND4
+  - GamePath: SHAPE\JEWEL\WEAPOND5.SHP
+    ResourcePath: Art/JEWEL/WEAPOND5
+  - GamePath: SHAPE\JEWEL\WEAPOND6.SHP
+    ResourcePath: Art/JEWEL/WEAPOND6
+  - GamePath: SHAPE\JEWEL\WEAPOND7.SHP
+    ResourcePath: Art/JEWEL/WEAPOND7
+  - GamePath: SHAPE\JEWEL\WEAPOND8.SHP
+    ResourcePath: Art/JEWEL/WEAPOND8
+  - GamePath: SHAPE\MAP\CHINAMAP.SHP
+    ResourcePath: Art/MAP/CHINAMAP
+  - GamePath: SHAPE\MAP\CITY01.SHP
+    ResourcePath: Art/MAP/CITY01
+  - GamePath: SHAPE\MAP\CITY02.SHP
+    ResourcePath: Art/MAP/CITY02
+  - GamePath: SHAPE\MAP\CITY03.SHP
+    ResourcePath: Art/MAP/CITY03
+  - GamePath: SHAPE\MAP\CITY04.SHP
+    ResourcePath: Art/MAP/CITY04
+  - GamePath: SHAPE\MAP\POINT.SHP
+    ResourcePath: Art/MAP/POINT
+  - GamePath: SHAPE\MENU\BUTTON01.SHP
+    ResourcePath: Art/MENU/BUTTON01
+  - GamePath: SHAPE\MENU\BUTTON01A.SHP
+    ResourcePath: Art/MENU/BUTTON01A
+  - GamePath: SHAPE\MENU\BUTTON01B.SHP
+    ResourcePath: Art/MENU/BUTTON01B
+  - GamePath: SHAPE\MENU\BUTTON02A.SHP
+    ResourcePath: Art/MENU/BUTTON02A
+  - GamePath: SHAPE\MENU\BUTTON02B.SHP
+    ResourcePath: Art/MENU/BUTTON02B
+  - GamePath: SHAPE\MENU\BUTTON03A.SHP
+    ResourcePath: Art/MENU/BUTTON03A
+  - GamePath: SHAPE\MENU\BUTTON03B.SHP
+    ResourcePath: Art/MENU/BUTTON03B
+  - GamePath: SHAPE\MENU\BUTTON03C.SHP
+    ResourcePath: Art/MENU/BUTTON03C
+  - GamePath: SHAPE\MENU\BUTTON04A.SHP
+    ResourcePath: Art/MENU/BUTTON04A
+  - GamePath: SHAPE\MENU\BUTTON04B.SHP
+    ResourcePath: Art/MENU/BUTTON04B
+  - GamePath: SHAPE\MENU\BUTTON05A.SHP
+    ResourcePath: Art/MENU/BUTTON05A
+  - GamePath: SHAPE\MENU\BUTTON05B.SHP
+    ResourcePath: Art/MENU/BUTTON05B
+  - GamePath: SHAPE\MENU\BUTTON06A.SHP
+    ResourcePath: Art/MENU/BUTTON06A
+  - GamePath: SHAPE\MENU\BUTTON06B.SHP
+    ResourcePath: Art/MENU/BUTTON06B
+  - GamePath: SHAPE\MENU\BUTTON07A.SHP
+    ResourcePath: Art/MENU/BUTTON07A
+  - GamePath: SHAPE\MENU\BUTTON07B.SHP
+    ResourcePath: Art/MENU/BUTTON07B
+  - GamePath: SHAPE\MENU\BUTTON08A.SHP
+    ResourcePath: Art/MENU/BUTTON08A
+  - GamePath: SHAPE\MENU\BUTTON08B.SHP
+    ResourcePath: Art/MENU/BUTTON08B
+  - GamePath: SHAPE\MENU\BUTTON09A.SHP
+    ResourcePath: Art/MENU/BUTTON09A
+  - GamePath: SHAPE\MENU\BUTTON09B.SHP
+    ResourcePath: Art/MENU/BUTTON09B
+  - GamePath: SHAPE\MENU\BUTTON09C.SHP
+    ResourcePath: Art/MENU/BUTTON09C
+  - GamePath: SHAPE\MENU\BUTTON10A.SHP
+    ResourcePath: Art/MENU/BUTTON10A
+  - GamePath: SHAPE\MENU\BUTTON10B.SHP
+    ResourcePath: Art/MENU/BUTTON10B
+  - GamePath: SHAPE\MENU\C3_A.SHP
+    ResourcePath: Art/MENU/C3_A
+  - GamePath: SHAPE\MENU\C3_B1.SHP
+    ResourcePath: Art/MENU/C3_B1
+  - GamePath: SHAPE\MENU\C3_B2.SHP
+    ResourcePath: Art/MENU/C3_B2
+  - GamePath: SHAPE\MENU\C3_B3.SHP
+    ResourcePath: Art/MENU/C3_B3
+  - GamePath: SHAPE\MENU\C4.SHP
+    ResourcePath: Art/MENU/C4
+  - GamePath: SHAPE\MENU\C4_A.SHP
+    ResourcePath: Art/MENU/C4_A
+  - GamePath: SHAPE\MENU\C4_B.SHP
+    ResourcePath: Art/MENU/C4_B
+  - GamePath: SHAPE\MENU\C4_C.SHP
+    ResourcePath: Art/MENU/C4_C
+  - GamePath: SHAPE\MENU\COMPANY.SHP
+    ResourcePath: Art/MENU/COMPANY
+  - GamePath: SHAPE\MENU\D0_B.SHP
+    ResourcePath: Art/MENU/D0_B
+  - GamePath: SHAPE\MENU\D0_C.SHP
+    ResourcePath: Art/MENU/D0_C
+  - GamePath: SHAPE\MENU\D0_D.SHP
+    ResourcePath: Art/MENU/D0_D
+  - GamePath: SHAPE\MENU\D12A.SHP
+    ResourcePath: Art/MENU/D12A
+  - GamePath: SHAPE\MENU\D12B.SHP
+    ResourcePath: Art/MENU/D12B
+  - GamePath: SHAPE\MENU\D12C.SHP
+    ResourcePath: Art/MENU/D12C
+  - GamePath: SHAPE\MENU\D12D.SHP
+    ResourcePath: Art/MENU/D12D
+  - GamePath: SHAPE\MENU\D12E.SHP
+    ResourcePath: Art/MENU/D12E
+  - GamePath: SHAPE\MENU\D12F.SHP
+    ResourcePath: Art/MENU/D12F
+  - GamePath: SHAPE\MENU\D12H.SHP
+    ResourcePath: Art/MENU/D12H
+  - GamePath: SHAPE\MENU\D12I.SHP
+    ResourcePath: Art/MENU/D12I
+  - GamePath: SHAPE\MENU\D12J.SHP
+    ResourcePath: Art/MENU/D12J
+  - GamePath: SHAPE\MENU\D12K.SHP
+    ResourcePath: Art/MENU/D12K
+  - GamePath: SHAPE\MENU\D12L.SHP
+    ResourcePath: Art/MENU/D12L
+  - GamePath: SHAPE\MENU\D14.SHP
+    ResourcePath: Art/MENU/D14
+  - GamePath: SHAPE\MENU\D15.SHP
+    ResourcePath: Art/MENU/D15
+  - GamePath: SHAPE\MENU\D1B_A.SHP
+    ResourcePath: Art/MENU/D1B_A
+  - GamePath: SHAPE\MENU\D1B_B.SHP
+    ResourcePath: Art/MENU/D1B_B
+  - GamePath: SHAPE\MENU\D1_1B.SHP
+    ResourcePath: Art/MENU/D1_1B
+  - GamePath: SHAPE\MENU\D1_2A.SHP
+    ResourcePath: Art/MENU/D1_2A
+  - GamePath: SHAPE\MENU\D1_31.SHP
+    ResourcePath: Art/MENU/D1_31
+  - GamePath: SHAPE\MENU\D1_32.SHP
+    ResourcePath: Art/MENU/D1_32
+  - GamePath: SHAPE\MENU\D1_33.SHP
+    ResourcePath: Art/MENU/D1_33
+  - GamePath: SHAPE\MENU\D1_34.SHP
+    ResourcePath: Art/MENU/D1_34
+  - GamePath: SHAPE\MENU\D1_35.SHP
+    ResourcePath: Art/MENU/D1_35
+  - GamePath: SHAPE\MENU\D1_6A.SHP
+    ResourcePath: Art/MENU/D1_6A
+  - GamePath: SHAPE\MENU\D1_6B.SHP
+    ResourcePath: Art/MENU/D1_6B
+  - GamePath: SHAPE\MENU\D1_6C.SHP
+    ResourcePath: Art/MENU/D1_6C
+  - GamePath: SHAPE\MENU\D1_8A.SHP
+    ResourcePath: Art/MENU/D1_8A
+  - GamePath: SHAPE\MENU\D1_8B.SHP
+    ResourcePath: Art/MENU/D1_8B
+  - GamePath: SHAPE\MENU\D1_8C.SHP
+    ResourcePath: Art/MENU/D1_8C
+  - GamePath: SHAPE\MENU\D25.SHP
+    ResourcePath: Art/MENU/D25
+  - GamePath: SHAPE\MENU\D28.SHP
+    ResourcePath: Art/MENU/D28
+  - GamePath: SHAPE\MENU\D3_1A.SHP
+    ResourcePath: Art/MENU/D3_1A
+  - GamePath: SHAPE\MENU\D3_1B.SHP
+    ResourcePath: Art/MENU/D3_1B
+  - GamePath: SHAPE\MENU\D3_1C.SHP
+    ResourcePath: Art/MENU/D3_1C
+  - GamePath: SHAPE\MENU\D3_1D.SHP
+    ResourcePath: Art/MENU/D3_1D
+  - GamePath: SHAPE\MENU\D3_1E.SHP
+    ResourcePath: Art/MENU/D3_1E
+  - GamePath: SHAPE\MENU\D3_1F.SHP
+    ResourcePath: Art/MENU/D3_1F
+  - GamePath: SHAPE\MENU\D3_1G.SHP
+    ResourcePath: Art/MENU/D3_1G
+  - GamePath: SHAPE\MENU\D3_2A.SHP
+    ResourcePath: Art/MENU/D3_2A
+  - GamePath: SHAPE\MENU\D3_2B.SHP
+    ResourcePath: Art/MENU/D3_2B
+  - GamePath: SHAPE\MENU\D3_2C.SHP
+    ResourcePath: Art/MENU/D3_2C
+  - GamePath: SHAPE\MENU\D3_2D.SHP
+    ResourcePath: Art/MENU/D3_2D
+  - GamePath: SHAPE\MENU\D3_2E.SHP
+    ResourcePath: Art/MENU/D3_2E
+  - GamePath: SHAPE\MENU\D3_2F.SHP
+    ResourcePath: Art/MENU/D3_2F
+  - GamePath: SHAPE\MENU\D3_2G.SHP
+    ResourcePath: Art/MENU/D3_2G
+  - GamePath: SHAPE\MENU\D3_2H.SHP
+    ResourcePath: Art/MENU/D3_2H
+  - GamePath: SHAPE\MENU\D3_3.SHP
+    ResourcePath: Art/MENU/D3_3
+  - GamePath: SHAPE\MENU\D3_4.SHP
+    ResourcePath: Art/MENU/D3_4
+  - GamePath: SHAPE\MENU\D3_5.SHP
+    ResourcePath: Art/MENU/D3_5
+  - GamePath: SHAPE\MENU\D3_6.SHP
+    ResourcePath: Art/MENU/D3_6
+  - GamePath: SHAPE\MENU\D3_7.SHP
+    ResourcePath: Art/MENU/D3_7
+  - GamePath: SHAPE\MENU\D3_A.SHP
+    ResourcePath: Art/MENU/D3_A
+  - GamePath: SHAPE\MENU\D3_B.SHP
+    ResourcePath: Art/MENU/D3_B
+  - GamePath: SHAPE\MENU\D4_3.SHP
+    ResourcePath: Art/MENU/D4_3
+  - GamePath: SHAPE\MENU\D4_A.SHP
+    ResourcePath: Art/MENU/D4_A
+  - GamePath: SHAPE\MENU\D4_B.SHP
+    ResourcePath: Art/MENU/D4_B
+  - GamePath: SHAPE\MENU\D5_A.SHP
+    ResourcePath: Art/MENU/D5_A
+  - GamePath: SHAPE\MENU\D7_A.SHP
+    ResourcePath: Art/MENU/D7_A
+  - GamePath: SHAPE\MENU\D8_A.SHP
+    ResourcePath: Art/MENU/D8_A
+  - GamePath: SHAPE\MENU\D8_B.SHP
+    ResourcePath: Art/MENU/D8_B
+  - GamePath: SHAPE\MENU\E1_B.SHP
+    ResourcePath: Art/MENU/E1_B
+  - GamePath: SHAPE\MENU\E1_C.SHP
+    ResourcePath: Art/MENU/E1_C
+  - GamePath: SHAPE\MENU\E1_D.SHP
+    ResourcePath: Art/MENU/E1_D
+  - GamePath: SHAPE\MENU\FORCE01.SHP
+    ResourcePath: Art/MENU/FORCE01
+  - GamePath: SHAPE\MENU\FORCE02.SHP
+    ResourcePath: Art/MENU/FORCE02
+  - GamePath: SHAPE\MENU\FORCE03.SHP
+    ResourcePath: Art/MENU/FORCE03
+  - GamePath: SHAPE\MENU\FORCE04.SHP
+    ResourcePath: Art/MENU/FORCE04
+  - GamePath: SHAPE\MENU\FORCE05.SHP
+    ResourcePath: Art/MENU/FORCE05
+  - GamePath: SHAPE\MENU\FORCE06.SHP
+    ResourcePath: Art/MENU/FORCE06
+  - GamePath: SHAPE\MENU\FORCE07.SHP
+    ResourcePath: Art/MENU/FORCE07
+  - GamePath: SHAPE\MENU\FORCE08.SHP
+    ResourcePath: Art/MENU/FORCE08
+  - GamePath: SHAPE\MENU\FORCE09.SHP
+    ResourcePath: Art/MENU/FORCE09
+  - GamePath: SHAPE\MENU\FORCE10.SHP
+    ResourcePath: Art/MENU/FORCE10
+  - GamePath: SHAPE\MENU\FORCE11.SHP
+    ResourcePath: Art/MENU/FORCE11
+  - GamePath: SHAPE\MENU\FORCE12.SHP
+    ResourcePath: Art/MENU/FORCE12
+  - GamePath: SHAPE\MENU\FORCE13.SHP
+    ResourcePath: Art/MENU/FORCE13
+  - GamePath: SHAPE\MENU\MAIN01A.SHP
+    ResourcePath: Art/MENU/MAIN01A
+  - GamePath: SHAPE\MENU\MAIN01B.SHP
+    ResourcePath: Art/MENU/MAIN01B
+  - GamePath: SHAPE\MENU\MAIN02A.SHP
+    ResourcePath: Art/MENU/MAIN02A
+  - GamePath: SHAPE\MENU\MAIN02B.SHP
+    ResourcePath: Art/MENU/MAIN02B
+  - GamePath: SHAPE\MENU\MAIN03A.SHP
+    ResourcePath: Art/MENU/MAIN03A
+  - GamePath: SHAPE\MENU\MAIN03B.SHP
+    ResourcePath: Art/MENU/MAIN03B
+  - GamePath: SHAPE\MENU\MAIN04A.SHP
+    ResourcePath: Art/MENU/MAIN04A
+  - GamePath: SHAPE\MENU\MAIN04B.SHP
+    ResourcePath: Art/MENU/MAIN04B
+  - GamePath: SHAPE\MENU\S01A.SHP
+    ResourcePath: Art/MENU/S01A
+  - GamePath: SHAPE\MENU\S01B.SHP
+    ResourcePath: Art/MENU/S01B
+  - GamePath: SHAPE\MENU\S02A.SHP
+    ResourcePath: Art/MENU/S02A
+  - GamePath: SHAPE\MENU\S02B.SHP
+    ResourcePath: Art/MENU/S02B
+  - GamePath: SHAPE\MENU\SB_H0.SHP
+    ResourcePath: Art/MENU/SB_H0
+  - GamePath: SHAPE\MENU\SB_H1.SHP
+    ResourcePath: Art/MENU/SB_H1
+  - GamePath: SHAPE\MENU\SB_H2.SHP
+    ResourcePath: Art/MENU/SB_H2
+  - GamePath: SHAPE\MENU\SB_H3.SHP
+    ResourcePath: Art/MENU/SB_H3
+  - GamePath: SHAPE\MENU\SB_H4.SHP
+    ResourcePath: Art/MENU/SB_H4
+  - GamePath: SHAPE\MENU\SB_H5.SHP
+    ResourcePath: Art/MENU/SB_H5
+  - GamePath: SHAPE\MENU\SB_H6.SHP
+    ResourcePath: Art/MENU/SB_H6
+  - GamePath: SHAPE\MENU\SB_H7.SHP
+    ResourcePath: Art/MENU/SB_H7
+  - GamePath: SHAPE\MENU\SB_V0.SHP
+    ResourcePath: Art/MENU/SB_V0
+  - GamePath: SHAPE\MENU\SB_V1.SHP
+    ResourcePath: Art/MENU/SB_V1
+  - GamePath: SHAPE\MENU\SB_V2.SHP
+    ResourcePath: Art/MENU/SB_V2
+  - GamePath: SHAPE\MENU\SB_V3.SHP
+    ResourcePath: Art/MENU/SB_V3
+  - GamePath: SHAPE\MENU\SB_V4.SHP
+    ResourcePath: Art/MENU/SB_V4
+  - GamePath: SHAPE\MENU\SB_V5.SHP
+    ResourcePath: Art/MENU/SB_V5
+  - GamePath: SHAPE\MENU\SB_V6.SHP
+    ResourcePath: Art/MENU/SB_V6
+  - GamePath: SHAPE\MENU\SB_V7.SHP
+    ResourcePath: Art/MENU/SB_V7
+  - GamePath: SHAPE\MENU\STAFF.SHP
+    ResourcePath: Art/MENU/STAFF
+  - GamePath: SHAPE\MENU\TITLEBG.SHP
+    ResourcePath: Art/MENU/TITLEBG
+  - GamePath: SHAPE\MENU\TITLEBG2.SHP
+    ResourcePath: Art/MENU/TITLEBG2
+  - GamePath: SHAPE\MENU\WAR01.SHP
+    ResourcePath: Art/MENU/WAR01
+  - GamePath: SHAPE\MENU\WAR02.SHP
+    ResourcePath: Art/MENU/WAR02
+  - GamePath: SHAPE\MENU\WAR03.SHP
+    ResourcePath: Art/MENU/WAR03
+  - GamePath: SHAPE\MENU\WAR04.SHP
+    ResourcePath: Art/MENU/WAR04
+  - GamePath: SHAPE\MENU\WAR05.SHP
+    ResourcePath: Art/MENU/WAR05
+  - GamePath: SHAPE\MENU\WAR06.SHP
+    ResourcePath: Art/MENU/WAR06
+  - GamePath: SHAPE\MENU\WAR07.SHP
+    ResourcePath: Art/MENU/WAR07
+  - GamePath: SHAPE\MENU\WAR08.SHP
+    ResourcePath: Art/MENU/WAR08
+  - GamePath: SHAPE\MENU\WAR09.SHP
+    ResourcePath: Art/MENU/WAR09
+  - GamePath: SHAPE\MENU\WAR0A.SHP
+    ResourcePath: Art/MENU/WAR0A
+  - GamePath: SHAPE\MENU\WAR0B.SHP
+    ResourcePath: Art/MENU/WAR0B
+  - GamePath: SHAPE\MENU\WAR0C.SHP
+    ResourcePath: Art/MENU/WAR0C
+  - GamePath: SHAPE\MENU\WAR0D.SHP
+    ResourcePath: Art/MENU/WAR0D
+  - GamePath: SHAPE\MENU\WARINFO01.SHP
+    ResourcePath: Art/MENU/WARINFO01
+  - GamePath: SHAPE\MENU\WARINFO02.SHP
+    ResourcePath: Art/MENU/WARINFO02
+  - GamePath: SHAPE\MENU\WARINFO03.SHP
+    ResourcePath: Art/MENU/WARINFO03
+  - GamePath: SHAPE\MENU\WARINFO04.SHP
+    ResourcePath: Art/MENU/WARINFO04
+  - GamePath: SHAPE\MENU\WARINFO05.SHP
+    ResourcePath: Art/MENU/WARINFO05
+  - GamePath: SHAPE\MENU\WARPREP01.SHP
+    ResourcePath: Art/MENU/WARPREP01
+  - GamePath: SHAPE\MENU\WARPREP02.SHP
+    ResourcePath: Art/MENU/WARPREP02
+  - GamePath: SHAPE\MENU\WARPREP03.SHP
+    ResourcePath: Art/MENU/WARPREP03
+  - GamePath: SHAPE\MENU\WARPREP04.SHP
+    ResourcePath: Art/MENU/WARPREP04
+  - GamePath: SHAPE\MENU\WARPREP05.SHP
+    ResourcePath: Art/MENU/WARPREP05
+  - GamePath: SHAPE\MENU\WARPREP06.SHP
+    ResourcePath: Art/MENU/WARPREP06
+  - GamePath: SHAPE\MENU\WARPREP07.SHP
+    ResourcePath: Art/MENU/WARPREP07
+  - GamePath: SHAPE\POLICY\PALAIS01.SHP
+    ResourcePath: Art/POLICY/PALAIS01
+  - GamePath: SHAPE\POLICY\PALAIS02.SHP
+    ResourcePath: Art/POLICY/PALAIS02
+  - GamePath: SHAPE\POLICY\PALAIS03.SHP
+    ResourcePath: Art/POLICY/PALAIS03
+  - GamePath: SHAPE\POLICY\PALAIS04.SHP
+    ResourcePath: Art/POLICY/PALAIS04
+  - GamePath: SHAPE\POLICY\PALAIS05.SHP
+    ResourcePath: Art/POLICY/PALAIS05
+  - GamePath: SHAPE\POLICY\YIELD.SHP
+    ResourcePath: Art/POLICY/YIELD

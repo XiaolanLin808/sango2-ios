@@ -1,0 +1,10 @@
+var cam = UnityEngine.Camera.main;
+var sb = new System.Text.StringBuilder();
+sb.Append("Screen=").Append(UnityEngine.Screen.width).Append("x").Append(UnityEngine.Screen.height);
+sb.Append(" aspect=").Append((UnityEngine.Screen.width / (float)UnityEngine.Screen.height).ToString("F4"));
+sb.Append(" viewport=").Append(Sango2.GameResolution.Viewport().ToString());
+sb.Append(" camRect=").Append(cam == null ? "none" : cam.rect.ToString());
+sb.Append(" orthoSize=").Append(cam == null ? 0f : cam.orthographicSize);
+var router = UnityEngine.Object.FindFirstObjectByType<Sango2.ScreenRouter>();
+sb.Append(" current=").Append(router == null ? "none" : router.gameObject.name);
+return sb.ToString();

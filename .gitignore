@@ -16,3 +16,18 @@ tools/jdk-*/
 /assets/
 analysis/ghidra_all/
 analysis/*.png
+
+# Unity's generated folders
+unity/Sango2/Library/
+unity/Sango2/Temp/
+unity/Sango2/Logs/
+unity/Sango2/obj/
+unity/Sango2/Builds/
+unity/Sango2/UserSettings/
+unity/Sango2/Screenshots/
+
+# The original game archive is 112 MB, which is over GitHub's limit for a
+# file in a repository, and it is copyrighted anyway.  The build downloads
+# it from the "data" release instead.
+unity/Sango2/Assets/StreamingAssets/Sango2.pak
+unity/Sango2/Assets/StreamingAssets/Sango2.pak.meta
