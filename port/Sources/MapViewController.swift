@@ -43,6 +43,8 @@ final class MapViewController: UIViewController, UIScrollViewDelegate, UIGesture
     private let caption = UILabel()
     private let eventLabel = UILabel()
     private let statusLabel = UILabel()
+    /// The three buttons of the bottom bar (right column in landscape).
+    private let bar = UIStackView()
 
     private var data = GameData.shared
     private let roadLayer = CAShapeLayer()
@@ -61,6 +63,16 @@ final class MapViewController: UIViewController, UIScrollViewDelegate, UIGesture
     }
     private var reachable: Set<String> = []
     private var lastLayoutSize: CGSize = .zero
+
+    // The phone is played in landscape, so the screen has two layouts: in
+    // landscape the buttons move to the right edge and the map gets the
+    // whole height, in portrait they stay at the bottom.
+    private var portraitConstraints: [NSLayoutConstraint] = []
+    private var landscapeConstraints: [NSLayoutConstraint] = []
+    private var isLandscapeLayout: Bool?
+    /// Set when a new game starts: the map then jumps to the capital.
+    private var needsFocusReset = false
+    private var lastFocusedFaction: String?
 
     // MARK: - Lifecycle
 
@@ -106,7 +118,6 @@ final class MapViewController: UIViewController, UIScrollViewDelegate, UIGesture
         statusLabel.accessibilityIdentifier = "status"
         view.addSubview(statusLabel)
 
-        let bar = UIStackView()
         bar.axis = .horizontal
         bar.spacing = 8
         bar.distribution = .fillProportionally
@@ -120,7 +131,7 @@ final class MapViewController: UIViewController, UIScrollViewDelegate, UIGesture
         bar.addArrangedSubview(makeBarButton(title: "換勢力", identifier: "change-faction",
                                              action: #selector(restartTapped)))
 
-        NSLayoutConstraint.activate([
+        portraitConstraints = [
             caption.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
             caption.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
             caption.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -4),
@@ -144,7 +155,37 @@ final class MapViewController: UIViewController, UIScrollViewDelegate, UIGesture
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.bottomAnchor.constraint(equalTo: bar.topAnchor, constant: -4),
-        ])
+        ]
+
+        // Landscape: the controls sit in a column on the right edge, so the
+        // map keeps the full height of the screen and only loses the width
+        // of that column.
+        landscapeConstraints = [
+            caption.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+            caption.trailingAnchor.constraint(equalTo: bar.leadingAnchor, constant: -10),
+            caption.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -6),
+
+            bar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -10),
+            bar.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            bar.widthAnchor.constraint(equalToConstant: 96),
+
+            eventLabel.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+            eventLabel.trailingAnchor.constraint(equalTo: bar.leadingAnchor, constant: -10),
+            eventLabel.topAnchor.constraint(equalTo: statusLabel.bottomAnchor, constant: 4),
+            eventLabel.heightAnchor.constraint(equalToConstant: 18),
+
+            statusLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 6),
+            statusLabel.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+            statusLabel.trailingAnchor.constraint(equalTo: bar.leadingAnchor, constant: -10),
+            statusLabel.heightAnchor.constraint(equalToConstant: 26),
+
+            scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: bar.leadingAnchor, constant: -8),
+            scrollView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+        ]
+
+        applyLayout(landscape: UIScreen.main.bounds.width > UIScreen.main.bounds.height)
 
         buildMap()
 
@@ -161,7 +202,45 @@ final class MapViewController: UIViewController, UIScrollViewDelegate, UIGesture
         let size = view.bounds.size
         guard size != lastLayoutSize else { return }
         lastLayoutSize = size
+        applyLayout(landscape: size.width > size.height)
         resetZoom()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // A game that has just been started shows the capital.
+        if needsFocusReset {
+            view.layoutIfNeeded()
+            resetZoom()
+        }
+    }
+
+    override func viewWillTransition(to size: CGSize,
+                                     with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: { _ in
+            self.applyLayout(landscape: size.width > size.height)
+            self.view.layoutIfNeeded()
+            self.resetZoom()
+        }, completion: nil)
+    }
+
+    /// Switch between the portrait and the landscape layout.
+    ///
+    /// The app is played in landscape, so the portrait layout is only a
+    /// fallback (a split screen on an iPad, for example).
+    private func applyLayout(landscape: Bool) {
+        if let current = isLandscapeLayout {
+            guard current != landscape else { return }
+            NSLayoutConstraint.deactivate(current ? portraitConstraints : landscapeConstraints)
+        }
+        isLandscapeLayout = landscape
+        bar.axis = landscape ? .vertical : .horizontal
+        bar.distribution = landscape ? .fillEqually : .fillProportionally
+        caption.numberOfLines = landscape ? 2 : 0
+        caption.font = .systemFont(ofSize: landscape ? 10 : 11)
+        NSLayoutConstraint.activate(landscape ? landscapeConstraints : portraitConstraints)
+        view.setNeedsLayout()
     }
 
     private func makeBarButton(title: String, identifier: String, action: Selector) -> UIButton {
@@ -317,15 +396,50 @@ final class MapViewController: UIViewController, UIScrollViewDelegate, UIGesture
         guard scrollView.bounds.width > 0, scrollView.bounds.height > 0 else { return }
         let size = canvas.bounds.size
         guard size.width > 0, size.height > 0 else { return }
-        let scale = min(scrollView.bounds.width / size.width, scrollView.bounds.height / size.height)
-        scrollView.minimumZoomScale = scale
-        scrollView.maximumZoomScale = max(scale * 8, 4)
-        scrollView.zoomScale = scale
-        // The zoomed map is smaller than the screen, so centre it.
-        let scaled = CGSize(width: size.width * scale, height: size.height * scale)
-        scrollView.contentOffset = CGPoint(
-            x: max(0, (scrollView.bounds.width - scaled.width) / 2),
-            y: max(0, (scrollView.bounds.height - scaled.height) / 2))
+        let fit = min(scrollView.bounds.width / size.width, scrollView.bounds.height / size.height)
+        scrollView.minimumZoomScale = fit
+        scrollView.maximumZoomScale = max(fit * 8, 4)
+
+        if isLandscapeLayout == true {
+            // Landscape: the map is shown at the full width of the screen and
+            // the player scrolls vertically.  Pinching out still shows the
+            // whole map (that is the minimum zoom).
+            let scale = max(scrollView.bounds.width / size.width, fit)
+            scrollView.zoomScale = scale
+            scrollView.layoutIfNeeded()
+            scrollView.contentOffset = offsetCentering(on: focusPoint(), scale: scale)
+        } else {
+            // Portrait: the whole map fits on the screen.
+            scrollView.zoomScale = fit
+            scrollView.layoutIfNeeded()
+            let scaled = CGSize(width: size.width * fit, height: size.height * fit)
+            scrollView.contentOffset = CGPoint(
+                x: max(0, (scrollView.bounds.width - scaled.width) / 2),
+                y: max(0, (scrollView.bounds.height - scaled.height) / 2))
+        }
+        needsFocusReset = false
+    }
+
+    /// The map point the view is centred on: the player's capital.
+    private func focusPoint() -> CGPoint {
+        guard let state = GameEngine.shared.state,
+              let city = data?.cities.first(where: { city in
+                  guard let cityState = GameEngine.shared.cityState(city.name) else { return false }
+                  return cityState.isOwned && cityState.king == state.playerFaction
+              }) else {
+            return CGPoint(x: canvas.bounds.midX, y: canvas.bounds.midY)
+        }
+        return CGPoint(x: CGFloat(city.x), y: CGFloat(city.y))
+    }
+
+    /// The scroll offset that puts a map point in the middle of the view.
+    private func offsetCentering(on point: CGPoint, scale: CGFloat) -> CGPoint {
+        let scaled = CGSize(width: canvas.bounds.width * scale, height: canvas.bounds.height * scale)
+        let maxX = max(0, scaled.width - scrollView.bounds.width)
+        let maxY = max(0, scaled.height - scrollView.bounds.height)
+        let x = max(0, min(maxX, point.x * scale - scrollView.bounds.width / 2))
+        let y = max(0, min(maxY, point.y * scale - scrollView.bounds.height / 2))
+        return CGPoint(x: x, y: y)
     }
 
 
@@ -336,6 +450,13 @@ final class MapViewController: UIViewController, UIScrollViewDelegate, UIGesture
         guard let state = GameEngine.shared.state else {
             statusLabel.text = "尚未開始遊戲"
             return
+        }
+
+        // A new game starts on the capital: the map jumps there once the
+        // screen is on screen.
+        if state.playerFaction != lastFocusedFaction {
+            lastFocusedFaction = state.playerFaction
+            needsFocusReset = true
         }
 
         // City ownership colours.

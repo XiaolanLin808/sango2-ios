@@ -97,6 +97,16 @@ final class SetupViewController: UIViewController, UITableViewDataSource, UITabl
         reload()
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // The phone is played in landscape: there is much less height, so the
+        // header and the rows get smaller.
+        let landscape = view.bounds.width > view.bounds.height
+        header.font = .systemFont(ofSize: landscape ? 13 : 15, weight: .semibold)
+        footer.font = .systemFont(ofSize: landscape ? 10 : 12)
+        tableView.rowHeight = landscape ? 48 : 60
+    }
+
     private func reload() {
         rows = GameEngine.shared.playableFactions()
         tableView.reloadData()
